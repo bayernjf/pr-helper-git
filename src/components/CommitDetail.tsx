@@ -147,6 +147,10 @@ export default function CommitDetail() {
   return (
     <aside className="detail" style={detailStyle}>
       <button type="button" className="col-resize" {...detailSeparator} />
+      {/* The resize handle lives on the non-scrolling outer layer; the commit
+          body scrolls inside .detail-scroll, otherwise the handle drifts away
+          with the content exactly like the sidebar did. */}
+      <div className="detail-scroll">
       <h3>{commit.subject}</h3>
 
       <div className="detail-section">
@@ -233,6 +237,8 @@ export default function CommitDetail() {
             </button>
           ))}
         </div>
+      </div>
+
       </div>
 
       {patch && (
