@@ -28,6 +28,14 @@ every committed file as world-readable.
 > [`docs/pr-helper-migration.md`](docs/pr-helper-migration.md) — 本段只记**实时进度**。
 > 每个迁移会话收尾必须更新本段（这是会话协议的一部分，见该文档 §0 规则 5-6）。
 
+### 2026-11-29 Flow 全量补齐 + 自动化开关全开（owner 指令）
+
+- **指令**：owner 重申此前口头指示——Flows 把 000mycodes 下缺 Flow 的仓库补上，并把自动创建 PR + 自动合并 PR 的选项勾上（经 AskUserQuestion 确认：全部 19 个新建、现有 14 条一并勾上）。
+- **执行**：经探针实例 `PUT /api/flows/workflows`——① 新建 19 条（dev → main 单 stage、triggerMinCommits 1、executionMode server、generationRule = Standard PR 规则 `798c878f…` contentHash-only、autoCreate ✓ autoMerge ✓）；② 现有 14 条 stage 0 补同一 automation 对象。**总计 33 条，全部 auto create+merge 开启，0 失败**（脚本一次性执行 /tmp/activate-flows.mjs，不重复运行）。
+- **背景对账**：此前 14 条 flow 在存储层 auto_create/auto_merge 全部为 NULL（11-23 审计 + 11-29 zeus 快照验证），此前的合并均为手动；Dashboard 32 仓库与 000mycodes 目录 1:1 一致，无遗漏。
+- **行为预告**：launchd 引擎下次 drain reconcile 时，任何仓库 origin/dev 领先 main ≥1 commit 即真实自动开 PR（AI 生成描述）并在门禁通过后自动合并——预期会出现一波集中建 PR。
+- **注意**：git-e2e-test 与 pr-helper-git-sync-test 两个测试仓也按 owner 指令建了 Flow（明确确认过范围）；若日后 e2e/影子同步测试出现意外 PR，来源即此。
+
 ### 2026-11-28 Device Flow 实网授权走查（PH-03 收尾）
 
 - **根因澄清**：此前"待 2FA/刷新会话"的真实阻塞是账号未启用 2FA——GitHub 对强制 2FA 名单内的账号**硬禁用 OAuth App 的 Authorize 按钮**（横幅期限 2026-12-23）。owner 在 ZCode 内置浏览器里完成 2FA 注册后按钮即解禁。
