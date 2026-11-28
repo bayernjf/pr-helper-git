@@ -1,7 +1,7 @@
 // Component smoke tests rendered with react-dom/server. renderToString never
 // runs effects, so no network, local-storage or timer side effects occur;
 // components that need the app context are wrapped with a mock provider.
-import { createElement, Fragment } from 'react';
+import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { PreferencesContext } from '../app-state/preferences-provider';
@@ -17,7 +17,6 @@ import ErrorBoundary from './ErrorBoundary';
 import PrFileReview from './PrFileReview';
 import RepositoriesModal from './RepositoriesModal';
 import ResolveConflictsModal from './ResolveConflictsModal';
-import Titlebar from './Titlebar';
 import WorktreeModal from './WorktreeModal';
 import Toolbar, { pushMenuItems } from './Toolbar';
 
@@ -272,24 +271,12 @@ describe('AuditModal', () => {
   });
 });
 
-describe('Titlebar', () => {
-  it('renders the repositories button and the selector, without a brand title', () => {
-    const html = withApp(<Titlebar />);
-    // Owner directive: no "PR Helper Git" text in the strip - the app name
-    // lives in the macOS titlebar zone; the strip carries the repositories
-    // button (moved up from the toolbar) and the repo selector.
-    expect(html).not.toContain('PR Helper Git');
-    expect(html).toContain('Open repositories panel');
-    // The menu only renders when open; the trigger shows the active value.
-    expect(html).toContain('No repository');
-  });
-});
-
 describe('Toolbar', () => {
   it('shows the no-repository state', () => {
-    // The repository selector lives in the Titlebar; the rest of the chrome
-    // is the Toolbar.
-    const html = withApp(createElement(Fragment, null, createElement(Titlebar), createElement(Toolbar)));
+    // The toolbar row IS the window strip now: repo selector + panel toggle
+    // lead the left cluster, aligned with the module nav.
+    const html = withApp(createElement(Toolbar));
+    expect(html).toContain('Open repositories panel');
     expect(html).toContain('No repository');
     expect(html).toContain('no repository');
     expect(html).toContain('Fetch');

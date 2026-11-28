@@ -260,6 +260,27 @@ export default function FlowBoard() {
 
   useEffect(() => { void load(false); }, [load]);
 
+  // The toolbar row hosts this view's actions (Audit log / Teams / Preflight
+  // / New flow) when the Flows tab is active; they dispatch window events
+  // that land on the local modal state here. Listeners live only while the
+  // board is mounted, matching the toolbar button visibility.
+  useEffect(() => {
+    const openAudit = () => setAuditOpen(true);
+    const openTeams = () => setTeamsOpen(true);
+    const openPreflight = () => setBoardPreflightOpen(true);
+    const openNewFlow = () => setCreating(true);
+    window.addEventListener('git2:flows-audit', openAudit);
+    window.addEventListener('git2:flows-teams', openTeams);
+    window.addEventListener('git2:flows-preflight', openPreflight);
+    window.addEventListener('git2:flows-new', openNewFlow);
+    return () => {
+      window.removeEventListener('git2:flows-audit', openAudit);
+      window.removeEventListener('git2:flows-teams', openTeams);
+      window.removeEventListener('git2:flows-preflight', openPreflight);
+      window.removeEventListener('git2:flows-new', openNewFlow);
+    };
+  }, []);
+
   // Page entry and returning to the tab render the persisted projection; a
   // reload is only worth a request once the snapshot is older than 30s. Live
   // reconciliation stays on the explicit Refresh action.
@@ -478,20 +499,6 @@ export default function FlowBoard() {
         <div className="board-title">
           <h1>{t('Flow board')}</h1>
           <p>{t('Release lanes across your repositories')}</p>
-        </div>
-        <div className="board-actions">
-          <button type="button" className="drawer-btn" onClick={() => setAuditOpen(true)}>
-            {t('Audit log')}
-          </button>
-          <button type="button" className="drawer-btn" onClick={() => setTeamsOpen(true)}>
-            {t('Teams')}
-          </button>
-          <button type="button" className="drawer-btn" onClick={() => setBoardPreflightOpen(true)}>
-            {t('Preflight all flows')}
-          </button>
-          <button type="button" className="drawer-btn primary" onClick={() => setCreating(true)}>
-            {t('New flow')}
-          </button>
         </div>
         <div className="board-head-spacer" aria-hidden="true" />
       </section>

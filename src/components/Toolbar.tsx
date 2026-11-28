@@ -5,9 +5,11 @@ import {
   pushRepo,
   type ForcePushMode,
 } from '../api';
-import { useActiveBrief, useActiveRepo, usePreferences, useRunAction, useBusy } from '../app-state/hooks';
+import { useActiveBrief, useActiveRepo, usePreferences, useRepoRegistry, useRunAction, useBusy } from '../app-state/hooks';
+import { syncChromeRects } from '../lib/desktop-bridge';
 import AddRepoModal from './AddRepoModal';
 import AuditModal from './AuditModal';
+import { Dropdown } from './Dropdown';
 import CommitSearchModal from './CommitSearchModal';
 import CompareModal from './CompareModal';
 import ConfigModal from './ConfigModal';
@@ -42,13 +44,16 @@ import {
   IconGear,
   IconGlobe,
   IconKeyboard,
+  IconList,
   IconMonitor,
   IconMoon,
   IconPanel,
   IconPanelBottom,
   IconPanelRight,
   IconMore,
+  IconPlus,
   IconRefresh,
+  IconRocket,
   IconSearch,
   IconServer,
   IconSliders,
@@ -69,7 +74,8 @@ export function pushMenuItems(hasUpstream: boolean): MenuItem[] {
 }
 
 export default function Toolbar() {
-  const { activeRepo } = useActiveRepo();
+  const { activeRepo, selectRepo } = useActiveRepo();
+  const { repos } = useRepoRegistry();
   const activeBrief = useActiveBrief();
   const {
     view, theme, setView, toggleTheme,
@@ -97,6 +103,104 @@ export default function Toolbar() {
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [dropMenu, setDropMenu] = useState<{ x: number; y: number; kind: DropKind } | null>(null);
   const confirm = useConfirm();
+
+  // Priority + overflow (the industry-standard toolbar pattern): when the row
+  // runs out of width, collapsible view actions fold into the ⋯ menu in a
+  // fixed order while the primary action never collapses. `overflowCount` is
+  // how many items (from the start of collapseOrder) are hidden; their widths
+  // are cached at collapse time so a restore only happens when the item
+  // actually fits back in (hysteresis, no flip-flopping at the boundary).
+  const toolbarRef = useRef<HTMLElement | null>(null);
+  const itemWidths = useRef<Record<string, number>>({});
+  const [overflowCount, setOverflowCount] = useState(0);
+  const collapseOrder: string[] = view === 'git'
+    ? ['stash', 'fetch', 'pull', 'push']
+    : view === 'flows'
+      ? ['flows-audit', 'flows-teams', 'flows-preflight']
+      : [];
+  const hidden = (id: string) => {
+    const index = collapseOrder.indexOf(id);
+    return index > -1 && index < overflowCount;
+  };
+
+  // The whole toolbar row is the desktop shell's window drag/zoom strip (the
+  // traffic lights share it). Every interactive control reports its frame so
+  // the shell keeps those clicks interactive while the rest of the row drags;
+  // menus portaled below the strip are plain web content. Re-reported on any
+  // child change (git ops appear per view, repo names resize the trigger).
+  useEffect(() => {
+    const toolbar = document.querySelector('.toolbar');
+    if (!toolbar) return;
+    const report = () => {
+      const rects: number[][] = [];
+      toolbar.querySelectorAll('button, [role="tab"], .dropdown-trigger').forEach((el) => {
+        const r = (el as HTMLElement).getBoundingClientRect();
+        // display:none overflow items report zero rects - skip them so the
+        // shell never treats an empty rect as interactive.
+        if (r.width > 0 && r.height > 0) rects.push([r.left, r.top, r.width, r.height]);
+      });
+      syncChromeRects(rects);
+    };
+    report();
+    const mo = new MutationObserver(report);
+    mo.observe(toolbar, { childList: true, subtree: true, attributeFilter: ['class'] });
+    const ro = new ResizeObserver(report);
+    ro.observe(toolbar);
+    window.addEventListener('resize', report);
+    return () => {
+      mo.disconnect();
+      ro.disconnect();
+      window.removeEventListener('resize', report);
+      syncChromeRects([]);
+    };
+  }, [view]);
+
+  // Step the collapse level until the row fits. Measured from the three
+  // clusters' real content widths (scrollWidth, not the shrunken track
+  // boxes) — restore an item only when its own cached width fits back in.
+  const measureOverflow = () => {
+    const tb = toolbarRef.current;
+    if (!tb) return 0;
+    const part = (sel: string) => tb.querySelector<HTMLElement>(sel)?.scrollWidth ?? 0;
+    const style = getComputedStyle(tb);
+    const gap = parseFloat(style.columnGap || style.gap) || 0;
+    const pad = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+    return part('.toolbar-left') + part('.toolbar-center') + part('.toolbar-right') + gap * 2 + pad - tb.clientWidth;
+  };
+
+  useEffect(() => { setOverflowCount(0); }, [view]);
+
+  useEffect(() => {
+    const tb = toolbarRef.current;
+    if (!tb) return;
+    let raf = 0;
+    const adjust = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const over = measureOverflow();
+        const max = collapseOrder.length;
+        if (over > 0 && overflowCount < max) {
+          const next = collapseOrder[overflowCount];
+          const el = tb.querySelector<HTMLElement>(`[data-action="${next}"]`);
+          if (el) itemWidths.current[next] = el.getBoundingClientRect().width;
+          setOverflowCount(overflowCount + 1);
+          return;
+        }
+        if (over < 0 && overflowCount > 0) {
+          const last = collapseOrder[overflowCount - 1];
+          const w = itemWidths.current[last] ?? 0;
+          if (over + w < 0) setOverflowCount(overflowCount - 1);
+        }
+      });
+    };
+    adjust();
+    const ro = new ResizeObserver(() => adjust());
+    ro.observe(tb);
+    // The repo trigger resizes with its label without resizing the row box.
+    const trigger = tb.querySelector('.repo-select');
+    if (trigger) ro.observe(trigger);
+    return () => { ro.disconnect(); cancelAnimationFrame(raf); };
+  });
 
   // The command palette opens these dialogs via lightweight custom events.
   useEffect(() => {
@@ -181,8 +285,29 @@ export default function Toolbar() {
         ];
       case 'push':
         return pushMenuItems(activeBrief ? Boolean(activeBrief.upstream) : true);
-      case 'more':
+      case 'more': {
+        // Collapsed view actions surface here first (priority + overflow):
+        // whatever the row hid comes back as menu entries with the same
+        // handlers as their toolbar buttons.
+        const collapsed: MenuItem[] = [];
+        if (hidden('stash')) collapsed.push({ id: 'action-stash', label: t('Stash working changes'), icon: <IconStash width={13} height={13} /> });
+        if (hidden('fetch')) collapsed.push({ id: 'action-fetch', label: t('Fetch'), icon: <IconRefresh width={13} height={13} /> });
+        if (hidden('pull')) {
+          collapsed.push(
+            { id: 'pull-merge', label: t('Pull (merge)'), icon: <IconDownload width={13} height={13} /> },
+            { id: 'pull-rebase', label: t('Pull with rebase'), icon: <IconDownload width={13} height={13} /> },
+          );
+        }
+        if (hidden('push')) {
+          for (const item of pushMenuItems(activeBrief ? Boolean(activeBrief.upstream) : true)) {
+            collapsed.push({ ...item, icon: <IconUpload width={13} height={13} /> });
+          }
+        }
+        if (hidden('flows-audit')) collapsed.push({ id: 'action-flows-audit', label: t('Audit log'), icon: <IconAudit width={13} height={13} /> });
+        if (hidden('flows-teams')) collapsed.push({ id: 'action-flows-teams', label: t('Teams'), icon: <IconUser width={13} height={13} /> });
+        if (hidden('flows-preflight')) collapsed.push({ id: 'action-flows-preflight', label: t('Preflight all flows'), icon: <IconRocket width={13} height={13} /> });
         return [
+          ...collapsed,
           { id: 'grep', label: t('Search repository contents (git grep)'), icon: <IconSearch width={13} height={13} /> },
           { id: 'commit-search', label: t('Search commits in all branches'), icon: <IconClock width={13} height={13} /> },
           { id: 'global-grep', label: t('Search across all repositories'), icon: <IconGlobe width={13} height={13} /> },
@@ -194,6 +319,7 @@ export default function Toolbar() {
           { id: 'team', label: t('Team members and configuration'), icon: <IconUser width={13} height={13} /> },
           { id: 'shortcuts', label: t('Keyboard shortcuts (press ?)'), icon: <IconKeyboard width={13} height={13} /> },
         ];
+        }
     }
   }
 
@@ -204,7 +330,12 @@ export default function Toolbar() {
     // Repo-independent surfaces open regardless of the active repository.
     if (id === 'team') { setShowTeam(true); return; }
     if (id === 'shortcuts') { setShowShortcuts(true); return; }
+    if (id === 'action-flows-audit') { window.dispatchEvent(new Event('git2:flows-audit')); return; }
+    if (id === 'action-flows-teams') { window.dispatchEvent(new Event('git2:flows-teams')); return; }
+    if (id === 'action-flows-preflight') { window.dispatchEvent(new Event('git2:flows-preflight')); return; }
     if (!activeRepo) return;
+    if (id === 'action-stash') { setShowStash(true); return; }
+    if (id === 'action-fetch') { void runAction(fetchRepo(activeRepo), 'Fetched'); return; }
     if (id === 'grep') { setShowGrep(true); return; }
     if (id === 'commit-search') { setShowCommitSearch(true); return; }
     if (id === 'global-grep') { setShowGlobalGrep(true); return; }
@@ -267,8 +398,36 @@ export default function Toolbar() {
   }
 
   return (
-    <header className="toolbar">
+    <header ref={toolbarRef} className="toolbar">
       <div className="toolbar-left">
+        {/* Repositories panel toggle + repo selector: moved here from the
+            drag strip so they align with the module nav row (owner request
+            2026-11-28). The strip above is now a pure drag surface. */}
+        <button
+          type="button"
+          className="icon-btn repo-panel-btn"
+          aria-label={t('Open repositories panel')}
+          title={t('Open repositories panel')}
+          onClick={() => window.dispatchEvent(new CustomEvent('git2:repositories'))}
+        >
+          <IconList width={15} height={15} />
+        </button>
+        <Dropdown
+          className="repo-select"
+          value={activeRepo || ''}
+          onChange={(v) => {
+            if (v === '__add__') {
+              window.dispatchEvent(new CustomEvent('git2:add-repo'));
+            } else {
+              selectRepo(v);
+            }
+          }}
+          options={[
+            ...(repos.length === 0 ? [{ value: '', label: t('No repository') }] : []),
+            ...repos.map((r) => ({ value: r.path, label: r.name })),
+            { value: '__add__', label: t('+ Add repository…') },
+          ]}
+        />
         {view === 'git' ? (
           <span className="layout-toggles">
             <button
@@ -374,11 +533,13 @@ export default function Toolbar() {
             disabled={!activeRepo || busy}
             title="git fetch --all"
             onClick={() => runAction(fetchRepo(activeRepo!), 'Fetched')}
+            data-action="fetch"
+            style={hidden('fetch') ? { display: 'none' } : undefined}
           >
             <IconRefresh width={16} height={16} />
             <span className="btn-label">{t("Fetch")}</span>
           </button>
-          <span className="btn-group">
+          <span className="btn-group" data-action="pull" style={hidden('pull') ? { display: 'none' } : undefined}>
             <button
               type="button"
               className="btn"
@@ -401,7 +562,7 @@ export default function Toolbar() {
               <IconChevronDown width={12} height={12} />
             </button>
           </span>
-          <span className="btn-group">
+          <span className="btn-group" data-action="push" style={hidden('push') ? { display: 'none' } : undefined}>
             <button
               type="button"
               className="btn"
@@ -433,13 +594,61 @@ export default function Toolbar() {
             disabled={!activeRepo || busy}
             title={t("Stash working changes")}
             onClick={() => setShowStash(true)}
+            data-action="stash"
+            style={hidden('stash') ? { display: 'none' } : undefined}
           >
             <IconStash width={16} height={16} />
             <span className="btn-label">{t("Stash")}</span>
           </button>
         </span>
         )}
-        {view === 'git' && <span className="toolbar-divider" />}
+        {view === 'flows' && (
+        <span className="toolbar-actions">
+          <button
+            type="button"
+            className="btn"
+            title={t('Flows audit log (automation action history)')}
+            onClick={() => window.dispatchEvent(new Event('git2:flows-audit'))}
+            data-action="flows-audit"
+            style={hidden('flows-audit') ? { display: 'none' } : undefined}
+          >
+            <IconAudit width={16} height={16} />
+            <span className="btn-label">{t("Audit log")}</span>
+          </button>
+          <button
+            type="button"
+            className="btn"
+            title={t('Team members and configuration')}
+            onClick={() => window.dispatchEvent(new Event('git2:flows-teams'))}
+            data-action="flows-teams"
+            style={hidden('flows-teams') ? { display: 'none' } : undefined}
+          >
+            <IconUser width={16} height={16} />
+            <span className="btn-label">{t("Teams")}</span>
+          </button>
+          <button
+            type="button"
+            className="btn"
+            title={t('Board preflight (dry-run gate checks for every flow)')}
+            onClick={() => window.dispatchEvent(new Event('git2:flows-preflight'))}
+            data-action="flows-preflight"
+            style={hidden('flows-preflight') ? { display: 'none' } : undefined}
+          >
+            <IconRocket width={16} height={16} />
+            <span className="btn-label">{t("Preflight all flows")}</span>
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            title={t('Create a new release flow')}
+            onClick={() => window.dispatchEvent(new Event('git2:flows-new'))}
+          >
+            <IconPlus width={16} height={16} />
+            <span className="btn-label">{t("New flow")}</span>
+          </button>
+        </span>
+        )}
+        {view === 'flows' && <span className="toolbar-divider" />}
 
         <span className="toolbar-icons">
           <button

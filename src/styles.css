@@ -294,52 +294,7 @@ button {
   height: 100%;
 }
 
-/* Web-drawn titlebar strip: under the traffic lights sits the brand and the
-   repository selector. In the desktop shell the Swift side drags the window
-   from this strip (double-click zooms); only the dropdown trigger is
-   interactive, and its frame is reported via the chromeSync bridge. */
-.titlebar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 28px;
-  padding: 0 12px 0 80px;
-  background: var(--toolbar-gradient);
-  flex: 0 0 auto;
-  user-select: none;
-}
-.titlebar .titlebar-btn {
-  width: 22px;
-  height: 22px;
-}
-.titlebar-title {
-  font-size: var(--fs-meta);
-  font-weight: 600;
-  color: var(--muted);
-  white-space: nowrap;
-}
-.titlebar .repo-select {
-  /* Adapts to the repo name; floor = the width of "hello-world" + padding
-     + caret, cap = 240px (long names ellipsize in the value span). */
-  width: fit-content;
-  min-width: 104px;
-  max-width: 240px;
-}
-.titlebar .repo-select > .dropdown-trigger {
-  padding: 2px 8px;
-  font-size: var(--fs-meta);
-  width: 100%;
-  color: var(--text);
-  font-weight: 600;
-}
-
 .toolbar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 48px;
-  padding: 0 12px;
-  background: var(--toolbar-gradient);
   border-bottom: 1px solid var(--border);
   flex: 0 0 auto;
   flex-wrap: nowrap;
@@ -5651,23 +5606,18 @@ h1, h2, h3, h4 {
 
 /* ---------- Window chrome ---------- */
 
-.titlebar {
-  height: 30px;
-  padding-top: 2px;
-  padding-bottom: 2px;
-  background: var(--apple-chrome);
-  -webkit-backdrop-filter: blur(24px) saturate(150%);
-  backdrop-filter: blur(24px) saturate(150%);
-  border-bottom: 0;
+/* Repo selector + repositories toggle in the toolbar-left cluster (moved
+   from the drag strip): floor = "hello-world" width, cap 240px (long names
+   ellipsize in the value span). Heights match the 28px layout toggles. */
+.toolbar-left .repo-panel-btn { width: 28px; height: 28px; border-radius: var(--radius-sm); }
+.toolbar-left .repo-select {
+  width: fit-content;
+  min-width: 104px;
+  max-width: 240px;
 }
-.titlebar .titlebar-btn {
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-sm);
-}
-.titlebar .repo-select > .dropdown-trigger {
-  height: 23px;
-  padding: 0 7px;
+.toolbar-left .repo-select > .dropdown-trigger {
+  height: 28px;
+  padding: 0 9px;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -5676,7 +5626,7 @@ h1, h2, h3, h4 {
   font-weight: 500;
   font-size: var(--fs-meta);
 }
-.titlebar .repo-select > .dropdown-trigger:hover {
+.toolbar-left .repo-select > .dropdown-trigger:hover {
   background: var(--hover);
   border-color: transparent;
   color: var(--text);
@@ -5684,18 +5634,23 @@ h1, h2, h3, h4 {
 
 .toolbar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  /* Track minimums follow cluster content (auto), never below it: a shrunken
+     track lets the right cluster's box overlap the nav while the row still
+     "fits" on paper — the overflow collapse measures cluster content sums
+     and relies on tracks never lying. */
+  grid-template-columns: minmax(auto, 1fr) auto minmax(auto, 1fr);
   align-items: center;
   gap: 14px;
-  height: 46px;
-  padding: 0 14px;
+  /* The whole row is the window drag/zoom strip in the desktop shell (the
+     traffic lights sit inside it); 40px matches the Swift stripHeight. */
+  height: 40px;
+  padding: 0 14px 0 80px;
   background: var(--apple-chrome);
   -webkit-backdrop-filter: blur(24px) saturate(150%);
   backdrop-filter: blur(24px) saturate(150%);
   border-bottom: 1px solid var(--hairline);
   box-shadow: 0 0.5px 0 rgba(0, 0, 0, 0.18);
 }
-.toolbar > * { min-width: 0; }
 .toolbar-left { display: flex; align-items: center; gap: 8px; justify-self: start; }
 .layout-toggles { display: inline-flex; align-items: center; gap: 2px; }
 .layout-toggles .icon-btn { width: 28px; height: 28px; }
@@ -6694,7 +6649,6 @@ html[data-theme='light'] .toast {
 }
 
 @media (max-width: 760px) {
-  .titlebar { padding-left: 12px; }
   .toolbar { height: 44px; }
   .branch-pill { max-width: 120px; }
   .segmented button { padding: 0 7px; font-size: 10.5px; }

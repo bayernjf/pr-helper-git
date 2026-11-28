@@ -203,6 +203,18 @@ it never reads or writes `~/.pr-helper-git`.
    git push origin vX.Y.Z
    ```
 
+7b. **Publish the GitHub Release with distribution assets** on that tag:
+   `BUNDLE_NODE=1 npm run desktop:smoke`, then `gh release create vX.Y.Z
+   --title ... --notes ...`, then `gh release upload vX.Y.Z "build/release/
+   PR Helper Git-X.Y.Z-macos.dmg" "...-macos.zip" "build/release/SHA256SUMS"`.
+   The in-app update check reads `releases/latest`, looks for the
+   `PR Helper Git-X.Y.Z-macos.dmg` asset (dot-sanitized by GitHub) and
+   verifies it against SHA256SUMS — a tag without a Release, or a Release
+   without the dmg/zip/sums assets, makes the app report "ahead of the
+   latest release" / "Update check failed: asset is missing" (both missed
+   on 0.3.21, fixed the same day). Verify with `gh release view vX.Y.Z
+   --json assets`.
+
 8. Sync the local `main` first (`git fetch origin main:main`) — the backup
    bundles **local** refs, and a remote automation merge never moves the
    local `main`. Then refresh the backup and verify the bundle heads
@@ -228,7 +240,7 @@ it never reads or writes `~/.pr-helper-git`.
 
 As of 0.3.21 (2026-11-28):
 
-- unit/route tests: **1246 tests / 73 files** (includes the migrated pr-helper
+- unit/route tests: **1245 tests / 73 files** (includes the migrated pr-helper
   engine test nets: 434 store invariants in `server/workflows-store.test.ts, server/ci-health.test.mjs`,
   workflow-rows / github-api / ai-credentials suites in `server/`, 143
   automation domain tests plus 13 flow-board semantics tests and 3 editor

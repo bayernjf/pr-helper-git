@@ -52,12 +52,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
         setupMenu()
         setupWindow()
-        // The web client paints its own titlebar strip under the hidden native
-        // title, so the top 28px of the web view is chrome: a single press
-        // drags the window and a double-click zooms. Interactive controls
-        // inside the strip (the repository selector) report their frames via
-        // the chromeSync bridge and keep their normal click sequence; clicks
-        // on controls below the strip still reach the web content untouched.
+        // The web client paints its own toolbar row under the hidden native
+        // title: the whole 40px row is chrome — the traffic lights share it,
+        // a single press drags the window and a double-click zooms. Every
+        // interactive control in the row reports its frame via the chromeSync
+        // bridge and keeps its normal click sequence; clicks below the row
+        // still reach the web content untouched. (Keep this constant in sync
+        // with the .toolbar height in src/styles.css.)
         titlebarEventMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
             guard let self,
                   event.window === self.window else { return event }
@@ -65,7 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             // WKWebView is a flipped view (y grows downward), so the top strip
             // sits at small y values — and the web-reported rects are stored
             // in the same top-left space (css px == view points at 1x/2x).
-            let stripHeight: CGFloat = 28
+            let stripHeight: CGFloat = 40
             guard point.y <= stripHeight else { return event }
             if self.titlebarInteractiveRects.contains(where: { $0.contains(point) }) {
                 return event
