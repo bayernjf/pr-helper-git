@@ -51,7 +51,9 @@ import {
   IconPanelBottom,
   IconPanelRight,
   IconMore,
+  IconPlus,
   IconRefresh,
+  IconRocket,
   IconSearch,
   IconServer,
   IconSliders,
@@ -501,7 +503,43 @@ export default function Toolbar() {
           </button>
         </span>
         )}
-        {view === 'git' && <span className="toolbar-divider" />}
+        {view === 'flows' && (
+        <span className="toolbar-actions">
+          <button
+            type="button"
+            className="btn"
+            onClick={() => window.dispatchEvent(new Event('git2:flows-audit'))}
+          >
+            <IconAudit width={16} height={16} />
+            <span className="btn-label">{t("Audit log")}</span>
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => window.dispatchEvent(new Event('git2:flows-teams'))}
+          >
+            <IconUser width={16} height={16} />
+            <span className="btn-label">{t("Teams")}</span>
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => window.dispatchEvent(new Event('git2:flows-preflight'))}
+          >
+            <IconRocket width={16} height={16} />
+            <span className="btn-label">{t("Preflight all flows")}</span>
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => window.dispatchEvent(new Event('git2:flows-new'))}
+          >
+            <IconPlus width={16} height={16} />
+            <span className="btn-label">{t("New flow")}</span>
+          </button>
+        </span>
+        )}
+        {view === 'flows' && <span className="toolbar-divider" />}
 
         <span className="toolbar-icons">
           <button
