@@ -607,6 +607,7 @@ export default function Toolbar() {
           <button
             type="button"
             className="btn"
+            title={t('Flows audit log (automation action history)')}
             onClick={() => window.dispatchEvent(new Event('git2:flows-audit'))}
             data-action="flows-audit"
             style={hidden('flows-audit') ? { display: 'none' } : undefined}
@@ -617,6 +618,7 @@ export default function Toolbar() {
           <button
             type="button"
             className="btn"
+            title={t('Team members and configuration')}
             onClick={() => window.dispatchEvent(new Event('git2:flows-teams'))}
             data-action="flows-teams"
             style={hidden('flows-teams') ? { display: 'none' } : undefined}
@@ -627,6 +629,7 @@ export default function Toolbar() {
           <button
             type="button"
             className="btn"
+            title={t('Board preflight (dry-run gate checks for every flow)')}
             onClick={() => window.dispatchEvent(new Event('git2:flows-preflight'))}
             data-action="flows-preflight"
             style={hidden('flows-preflight') ? { display: 'none' } : undefined}
@@ -637,6 +640,7 @@ export default function Toolbar() {
           <button
             type="button"
             className="btn btn-primary"
+            title={t('Create a new release flow')}
             onClick={() => window.dispatchEvent(new Event('git2:flows-new'))}
           >
             <IconPlus width={16} height={16} />
