@@ -4,7 +4,7 @@
 import type { Accent } from '../lib/appearance';
 
 export const ACCENT_SWATCH: Record<Accent, { dark: string; light: string; onDark: string; onLight: string }> = {
-  blue: { dark: '#0A84FF', light: '#007AFF', onDark: '#ffffff', onLight: '#ffffff' },
+  blue: { dark: '#0A84FF', light: '#2D7FF0', onDark: '#ffffff', onLight: '#ffffff' },
   rose: { dark: '#FF375F', light: '#FF2D55', onDark: '#ffffff', onLight: '#ffffff' },
   forest: { dark: '#30D158', light: '#28CD41', onDark: '#06250c', onLight: '#06250c' },
   amber: { dark: '#FFD60A', light: '#FFCC00', onDark: '#3A2A00', onLight: '#3A2A00' },

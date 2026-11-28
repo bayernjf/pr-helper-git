@@ -40,6 +40,7 @@ export function Row({
   badge,
   title,
   onOpen,
+  onSelect,
   onMenu,
 }: {
   icon: ReactNode;
@@ -48,8 +49,12 @@ export function Row({
   badge?: ReactNode;
   title?: string;
   onOpen: () => void;
+  /** Single click. When present, onOpen moves to double-click (destructive or
+      heavy actions like checkout); rows without it keep click=onOpen. */
+  onSelect?: () => void;
   onMenu?: (e: MouseEvent) => void;
 }) {
+  const activate = onSelect ?? onOpen;
   return (
     <div
       className={`ref-row${current ? ' current' : ''}`}
@@ -57,11 +62,12 @@ export function Row({
       tabIndex={0}
       aria-current={current || undefined}
       title={title}
-      onClick={onOpen}
+      onClick={activate}
+      onDoubleClick={onSelect ? onOpen : undefined}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          onOpen();
+          activate();
         }
       }}
     >

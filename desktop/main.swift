@@ -465,8 +465,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         // now extends under it, so no light strip can appear. The background
         // matches the design token bg0 (#121214 dark, #f2f2f7 light); the web
         // client corrects the appearance via the themeSync bridge on load.
+        // Start with the system appearance (nil) instead of pinning darkAqua:
+        // an "auto"-mode client reads prefers-color-scheme during early paint,
+        // and a pinned window would report our placeholder, not the system.
         window.titlebarAppearsTransparent = true
-        window.appearance = NSAppearance(named: .darkAqua)
+        window.appearance = nil
         window.backgroundColor = NSColor(red: 0x12 / 255.0, green: 0x12 / 255.0, blue: 0x14 / 255.0, alpha: 1)
         // Persist and restore the window position/size across launches. On the
         // first run there is no saved frame, so the centering above is used.
@@ -648,11 +651,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             return
         }
         guard message.name == "themeSync", let mode = message.body as? String else { return }
+        // Background colors matching the light/dark token surfaces.
+        let lightBg = NSColor(red: 0xf2 / 255.0, green: 0xf2 / 255.0, blue: 0xf7 / 255.0, alpha: 1)
+        let darkBg = NSColor(red: 0x12 / 255.0, green: 0x12 / 255.0, blue: 0x14 / 255.0, alpha: 1)
+        if mode == "auto" {
+            // "Follow the system" must unpin the window appearance: a fixed
+            // appearance pins the WebView's prefers-color-scheme to our last
+            // choice, so the web matchMedia could never see the real system
+            // theme again and "auto" was stuck on the previous manual pick.
+            window.appearance = nil
+            let isLight = window.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .aqua
+            window.backgroundColor = isLight ? lightBg : darkBg
+            return
+        }
         let light = mode == "light"
         window.appearance = NSAppearance(named: light ? .aqua : .darkAqua)
-        window.backgroundColor = light
-            ? NSColor(red: 0xf2 / 255.0, green: 0xf2 / 255.0, blue: 0xf7 / 255.0, alpha: 1)
-            : NSColor(red: 0x12 / 255.0, green: 0x12 / 255.0, blue: 0x14 / 255.0, alpha: 1)
+        window.backgroundColor = light ? lightBg : darkBg
     }
 
     // MARK: Titlebar chrome bridge
