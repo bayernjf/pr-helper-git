@@ -5634,7 +5634,11 @@ h1, h2, h3, h4 {
 
 .toolbar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  /* Track minimums follow cluster content (auto), never below it: a shrunken
+     track lets the right cluster's box overlap the nav while the row still
+     "fits" on paper — the overflow collapse measures cluster content sums
+     and relies on tracks never lying. */
+  grid-template-columns: minmax(auto, 1fr) auto minmax(auto, 1fr);
   align-items: center;
   gap: 14px;
   /* The whole row is the window drag/zoom strip in the desktop shell (the
@@ -5647,7 +5651,6 @@ h1, h2, h3, h4 {
   border-bottom: 1px solid var(--hairline);
   box-shadow: 0 0.5px 0 rgba(0, 0, 0, 0.18);
 }
-.toolbar > * { min-width: 0; }
 .toolbar-left { display: flex; align-items: center; gap: 8px; justify-self: start; }
 .layout-toggles { display: inline-flex; align-items: center; gap: 2px; }
 .layout-toggles .icon-btn { width: 28px; height: 28px; }
