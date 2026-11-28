@@ -5,9 +5,10 @@ import {
   pushRepo,
   type ForcePushMode,
 } from '../api';
-import { useActiveBrief, useActiveRepo, usePreferences, useRunAction, useBusy } from '../app-state/hooks';
+import { useActiveBrief, useActiveRepo, usePreferences, useRepoRegistry, useRunAction, useBusy } from '../app-state/hooks';
 import AddRepoModal from './AddRepoModal';
 import AuditModal from './AuditModal';
+import { Dropdown } from './Dropdown';
 import CommitSearchModal from './CommitSearchModal';
 import CompareModal from './CompareModal';
 import ConfigModal from './ConfigModal';
@@ -42,6 +43,7 @@ import {
   IconGear,
   IconGlobe,
   IconKeyboard,
+  IconList,
   IconMonitor,
   IconMoon,
   IconPanel,
@@ -69,7 +71,8 @@ export function pushMenuItems(hasUpstream: boolean): MenuItem[] {
 }
 
 export default function Toolbar() {
-  const { activeRepo } = useActiveRepo();
+  const { activeRepo, selectRepo } = useActiveRepo();
+  const { repos } = useRepoRegistry();
   const activeBrief = useActiveBrief();
   const {
     view, theme, setView, toggleTheme,
@@ -269,6 +272,34 @@ export default function Toolbar() {
   return (
     <header className="toolbar">
       <div className="toolbar-left">
+        {/* Repositories panel toggle + repo selector: moved here from the
+            drag strip so they align with the module nav row (owner request
+            2026-11-28). The strip above is now a pure drag surface. */}
+        <button
+          type="button"
+          className="icon-btn repo-panel-btn"
+          aria-label={t('Open repositories panel')}
+          title={t('Open repositories panel')}
+          onClick={() => window.dispatchEvent(new CustomEvent('git2:repositories'))}
+        >
+          <IconList width={15} height={15} />
+        </button>
+        <Dropdown
+          className="repo-select"
+          value={activeRepo || ''}
+          onChange={(v) => {
+            if (v === '__add__') {
+              window.dispatchEvent(new CustomEvent('git2:add-repo'));
+            } else {
+              selectRepo(v);
+            }
+          }}
+          options={[
+            ...(repos.length === 0 ? [{ value: '', label: t('No repository') }] : []),
+            ...repos.map((r) => ({ value: r.path, label: r.name })),
+            { value: '__add__', label: t('+ Add repository…') },
+          ]}
+        />
         {view === 'git' ? (
           <span className="layout-toggles">
             <button

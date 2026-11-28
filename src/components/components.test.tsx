@@ -273,23 +273,23 @@ describe('AuditModal', () => {
 });
 
 describe('Titlebar', () => {
-  it('renders the repositories button and the selector, without a brand title', () => {
+  it('renders a bare drag strip without interactive controls', () => {
     const html = withApp(<Titlebar />);
-    // Owner directive: no "PR Helper Git" text in the strip - the app name
-    // lives in the macOS titlebar zone; the strip carries the repositories
-    // button (moved up from the toolbar) and the repo selector.
+    // Owner directive (2026-11-28): the strip is a pure drag surface - the
+    // repositories button and the repo selector moved into the toolbar row,
+    // aligned with the module nav.
     expect(html).not.toContain('PR Helper Git');
-    expect(html).toContain('Open repositories panel');
-    // The menu only renders when open; the trigger shows the active value.
-    expect(html).toContain('No repository');
+    expect(html).not.toContain('Open repositories panel');
+    expect(html).not.toContain('No repository');
   });
 });
 
 describe('Toolbar', () => {
   it('shows the no-repository state', () => {
-    // The repository selector lives in the Titlebar; the rest of the chrome
-    // is the Toolbar.
+    // The repository selector lives in the toolbar-left cluster now (moved
+    // from the drag strip); the rest of the chrome is the Toolbar.
     const html = withApp(createElement(Fragment, null, createElement(Titlebar), createElement(Toolbar)));
+    expect(html).toContain('Open repositories panel');
     expect(html).toContain('No repository');
     expect(html).toContain('no repository');
     expect(html).toContain('Fetch');
