@@ -728,12 +728,15 @@ div.ref-group-head { gap: 8px; }
 .detail {
   width: 320px;
   flex: 0 0 auto;
-  overflow-y: auto;
+  overflow: hidden;
   position: relative;
   background: var(--panel);
   border-left: 1px solid var(--border);
-  padding: 16px;
+  padding: 0;
 }
+/* Scrolling happens on an inner layer so the absolute drag handle (a direct
+   child of the non-scrolling .detail) never drifts with the content. */
+.detail-scroll { height: 100%; overflow-y: auto; padding: 16px; }
 
 /* Draggable panel-edge separators: sidebar right edge, detail left edge. */
 .col-resize {
