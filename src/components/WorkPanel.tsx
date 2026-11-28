@@ -20,6 +20,7 @@ import type { DiffResult, FileArea, StatusFile } from '../types';
 import { buildFileTree, flattenTree, type TreeNode } from '../lib/file-tree';
 import { getPref, setPref, repoPref } from '../lib/prefs';
 import { STORAGE_KEYS } from '../lib/storage-keys';
+import { useResizable } from '../hooks/use-resizable';
 import DiffView from './DiffView';
 import { Group, TreeRow } from './WorkPanelTree';
 import { Dropdown } from './Dropdown';
@@ -91,6 +92,16 @@ export default function WorkPanel() {
   const [renameTarget, setRenameTarget] = useState<string | null>(null);
   const [showNewFile, setShowNewFile] = useState(false);
   const [generating, setGenerating] = useState(false);
+  // Draggable file-list width (the strip on its right edge), persisted like
+  // the sidebar and detail-panel widths.
+  const { widthStyle: fileListStyle, separatorProps: fileListSeparator } = useResizable({
+    prefKey: 'fileListWidth',
+    initial: 308,
+    min: 200,
+    max: 520,
+    edge: 'right',
+    label: 'Resize file list',
+  });
 
   // Draft a commit message from the staged diff. The key lives server-side;
   // the browser only receives the finished text.
@@ -348,7 +359,13 @@ export default function WorkPanel() {
         <span className="resize-grip" />
       </div>
       <div className="work-content">
-        <div className="file-list">
+        <div className="file-list" style={fileListStyle}>
+          <button type="button" className="col-resize" {...fileListSeparator} />
+          {/* The drag handle must live on a non-scrolling layer: an absolutely
+              positioned handle inside the scroll container travels with the
+              content, so once the list scrolls the handle leaves the viewport
+              and becomes undraggable ("sometimes it works, sometimes not"). */}
+          <div className="file-list-scroll">
           <div className="file-list-head">
             <button
               type="button"
@@ -398,36 +415,41 @@ export default function WorkPanel() {
           >
             {renderTree(trees.untracked, 'untracked', false)}
           </Group>
+          </div>
         </div>
 
-        <div className="diff-controls">
-          <button
-            type="button"
-            className={`ws-toggle${ignoreWs ? ' active' : ''}`}
-            onClick={() => setIgnoreWs((v) => !v)}
-          >
-            {t("Ignore whitespace")}
-          </button>
-          <label className="context-picker">
-            {t("Context")}
-            <Dropdown
-              value={context === undefined ? '' : String(context)}
-                onChange={(v) => setContext(v === '' ? undefined : Number(v))}
-              options={[
-                { value: '', label: t('Default (3)') },
-                { value: '0', label: t('0 lines') },
-                { value: '3', label: t('3 lines') },
-                { value: '6', label: t('6 lines') },
-                { value: '10', label: t('10 lines') },
-              ]}
-            />
-          </label>
+        <div className="diff-area">
+          {selection && (
+            <div className="diff-controls">
+              <button
+                type="button"
+                className={`ws-toggle${ignoreWs ? ' active' : ''}`}
+                onClick={() => setIgnoreWs((v) => !v)}
+              >
+                {t("Ignore whitespace")}
+              </button>
+              <span className="context-picker">
+                {t("Context")}
+                <Dropdown
+                  value={context === undefined ? '' : String(context)}
+                  onChange={(v) => setContext(v === '' ? undefined : Number(v))}
+                  options={[
+                    { value: '', label: t('Default (3)') },
+                    { value: '0', label: t('0 lines') },
+                    { value: '3', label: t('3 lines') },
+                    { value: '6', label: t('6 lines') },
+                    { value: '10', label: t('10 lines') },
+                  ]}
+                />
+              </span>
+            </div>
+          )}
+          <DiffView
+            result={diff}
+            repo={activeRepo ?? undefined}
+            staged={selection?.area === 'staged'}
+          />
         </div>
-        <DiffView
-          result={diff}
-          repo={activeRepo ?? undefined}
-          staged={selection?.area === 'staged'}
-        />
       </div>
 
       <div className="commit-form">

@@ -151,9 +151,9 @@ button.text-link:disabled { opacity: 0.5; cursor: default; }
 [data-theme='light'] {
   --shadow-md: 0 12px 36px rgba(20, 20, 40, 0.12);
   --toolbar-gradient: var(--bg1);
-  --badge-branch-bg: rgba(0, 122, 255, 0.1);
-  --badge-branch-text: var(--blue);
-  --badge-branch-border: rgba(0, 122, 255, 0.28);
+  --badge-branch-bg: rgba(45, 127, 240, 0.09);
+  --badge-branch-text: var(--accent);
+  --badge-branch-border: rgba(45, 127, 240, 0.26);
   --badge-remote-bg: rgba(48, 176, 199, 0.1);
   --badge-remote-text: var(--cyan-strong);
   --badge-remote-border: rgba(48, 176, 199, 0.28);
@@ -168,8 +168,8 @@ button.text-link:disabled { opacity: 0.5; cursor: default; }
   --pill-ok-bg: rgba(40, 205, 65, 0.13);
   --pill-bad-bg: rgba(255, 59, 48, 0.11);
   --pill-warn-bg: rgba(255, 204, 0, 0.16);
-  --sticky-bg: rgba(255, 255, 255, 0.88);
-  --tip-bg: #ffffff;
+  --sticky-bg: rgba(247, 247, 248, 0.92);
+  --tip-bg: #f7f7f8;
   --tip-border: var(--hairline);
 }
 
@@ -344,7 +344,7 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 14px;
+  padding: 4px 20px;
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -376,27 +376,25 @@ button {
 .sidebar {
   width: 240px;
   flex: 0 0 auto;
-  overflow-y: auto;
+  overflow: hidden;
   position: relative;
   background: var(--panel);
   border-right: 1px solid var(--border);
   padding: 10px 0;
   transition: margin-left var(--dur) var(--ease);
-  scrollbar-width: none;
 }
-.sidebar::-webkit-scrollbar { width: 0; height: 0; display: none; }
+/* Scrolling happens on an inner layer so the absolute drag handle (a direct
+   child of the non-scrolling .sidebar) never drifts with the content. */
+.sidebar-scroll { height: 100%; overflow-y: auto; scrollbar-width: none; }
+.sidebar-scroll::-webkit-scrollbar { width: 0; height: 0; display: none; }
+.sidebar-scroll::-webkit-scrollbar { width: 0; height: 0; display: none; }
 /* Collapsed: the panel folds away completely; the toggle lives in the toolbar.
-   Keep a content gutter so the commit lanes and work panel do not sit against
-   the window edge, and drop the panel's right border with it. */
-.sidebar.collapsed {
-  margin-left: -240px;
-  border-right: 0;
-}
-.sidebar.collapsed + .center {
-  margin-left: 12px;
-}
-@media (max-width: 1120px) { .sidebar.collapsed { margin-left: -204px; } }
-@media (max-width: 880px) { .sidebar.collapsed { margin-left: -176px; } }
+   display:none instead of the old negative-margin fold — the sidebar width is
+   user-draggable (inline style) and breakpoint-adjusted, so a hardcoded
+   margin-left drifted out of sync with the real width and clipped the commit
+   lanes off the window edge. The center gutter below still applies. */
+.sidebar.collapsed { display: none; }
+.sidebar.collapsed + .center { margin-left: 12px; }
 
 .ref-group { margin-bottom: 4px; }
 
@@ -750,7 +748,7 @@ div.ref-group-head { gap: 8px; }
   background: transparent;
   cursor: col-resize;
   display: flex;
-  align-items: stretch;
+  align-items: center;
   justify-content: center;
 }
 /* The handle sits INSIDE its panel: panels use overflow-y: auto, which
@@ -771,9 +769,11 @@ div.ref-group-head { gap: 8px; }
 .col-resize::after {
   content: '';
   width: 3px;
-  height: 100%;
+  height: 24px;
   border-radius: var(--radius-xs);
-  background: transparent;
+  /* Always-visible grip (mirrors the panel-height handle's bar) so every
+     draggable separator announces itself without a hover hunt. */
+  background: var(--border);
   transition: background var(--dur-fast) ease;
 }
 .col-resize:hover::after,
@@ -1163,10 +1163,9 @@ pre.diff {
 /* ---------- Commit form ---------- */
 .commit-form {
   flex: 0 0 auto;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) max-content;
-  align-items: end;
-  gap: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   padding: 10px 12px;
   border-top: 1px solid var(--border);
   background: var(--panel);
@@ -1186,16 +1185,23 @@ pre.diff {
 }
 .commit-form textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .commit-form .form-side {
-  display: grid;
-  grid-template-columns: repeat(2, max-content);
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: end;
-  gap: 6px 12px;
+  justify-content: flex-end;
+  gap: 8px;
 }
 .commit-form .form-side > .btn-primary {
-  grid-column: 1 / -1;
-  justify-self: end;
+  margin-left: auto;
   min-width: 116px;
+}
+.commit-history {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  min-width: 220px;
+  max-height: 220px;
+  overflow-y: auto;
 }
 .amend-toggle {
   display: inline-flex;
@@ -1203,10 +1209,14 @@ pre.diff {
   gap: 4px;
   color: var(--faint);
   font-size: var(--fs-meta);
-  border: 0;
-  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 4px 10px;
+  background: var(--bg-elevated);
+  cursor: pointer;
 }
-.amend-toggle.on { color: var(--yellow); }
+.amend-toggle:hover { border-color: var(--border-strong); background: var(--hover); color: var(--text); }
+.amend-toggle.on { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft); }
 
 /* ---------- Modal ---------- */
 .modal-backdrop {
@@ -2238,7 +2248,7 @@ html[data-theme='light'] .settings-modal .dropdown-trigger { background: #f5f7fc
 @media (max-width: 1500px) {
   .toolbar { gap: 6px; padding: 0 8px; }
   .toolbar .btn { padding: 6px 10px; }
-  .toolbar .segmented button { padding: 5px 8px; font-size: var(--fs-meta); }
+  .toolbar .segmented button { padding: 5px 15px; font-size: var(--fs-meta); }
   .toolbar .icon-btn { width: 28px; height: 28px; }
   .toolbar-divider { margin: 0 4px; height: 18px; }
 }
@@ -2246,7 +2256,7 @@ html[data-theme='light'] .settings-modal .dropdown-trigger { background: #f5f7fc
 @media (max-width: 1240px) {
   .toolbar { gap: 5px; padding: 0 6px; }
   .toolbar .btn { padding: 6px 8px; }
-  .toolbar .segmented button { padding: 5px 6px; }
+  .toolbar .segmented button { padding: 5px 11px; }
   .toolbar .icon-btn { width: 26px; height: 26px; }
 }
 
@@ -5618,26 +5628,36 @@ h1, h2, h3, h4 {
 .toolbar-left .repo-select > .dropdown-trigger {
   height: 28px;
   padding: 0 9px;
-  border: 1px solid transparent;
+  border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: transparent;
+  background: var(--bg2);
   box-shadow: none;
-  color: var(--text-dim);
+  color: var(--text);
   font-weight: 500;
   font-size: var(--fs-meta);
 }
 .toolbar-left .repo-select > .dropdown-trigger:hover {
   background: var(--hover);
-  border-color: transparent;
+  border-color: var(--border-strong);
   color: var(--text);
+}
+.toolbar-left .repo-select > .dropdown-trigger.open {
+  border-color: var(--accent);
+}
+.toolbar-left .repo-select .dropdown-caret {
+  font-size: 11px;
+  color: var(--text-dim);
 }
 
 .toolbar {
   display: grid;
+  position: relative;
   /* Track minimums follow cluster content (auto), never below it: a shrunken
      track lets the right cluster's box overlap the nav while the row still
      "fits" on paper — the overflow collapse measures cluster content sums
-     and relies on tracks never lying. */
+     and relies on tracks never lying. The nav itself is absolutely centered
+     (below) so switching views with different action-cluster widths never
+     shifts it off the window center. */
   grid-template-columns: minmax(auto, 1fr) auto minmax(auto, 1fr);
   align-items: center;
   gap: 14px;
@@ -5651,12 +5671,27 @@ h1, h2, h3, h4 {
   border-bottom: 1px solid var(--hairline);
   box-shadow: 0 0.5px 0 rgba(0, 0, 0, 0.18);
 }
-.toolbar-left { display: flex; align-items: center; gap: 8px; justify-self: start; }
+/* The nav (.toolbar-center) is absolutely positioned and out of grid flow.
+   Pin the two remaining in-flow clusters to the outer tracks explicitly —
+   otherwise the right cluster auto-places into the empty middle auto track. */
+.toolbar-left { display: flex; align-items: center; gap: 8px; justify-self: start; grid-column: 1; }
 .layout-toggles { display: inline-flex; align-items: center; gap: 2px; }
 .layout-toggles .icon-btn { width: 28px; height: 28px; }
-.layout-toggles .icon-btn[aria-pressed="true"] { background: var(--hover); color: var(--text-dim); }
-.toolbar-center { display: flex; align-items: center; justify-content: center; justify-self: center; }
-.toolbar-right { display: flex; align-items: center; gap: 8px; justify-self: end; }
+/* Pressed = "panel open" and must read as clearly active, matching the
+   selected-row highlight in the graph instead of the near-invisible gray. */
+.layout-toggles .icon-btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.layout-toggles .icon-btn[aria-pressed="true"]:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.toolbar-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Window-centered no matter how wide the side clusters get. */
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.toolbar-right { display: flex; align-items: center; gap: 8px; justify-self: end; grid-column: 3; }
 .toolbar-actions { display: inline-flex; align-items: center; gap: 4px; }
 .toolbar-divider { width: 1px; height: 18px; background: var(--hairline); margin: 0 2px; }
 .toolbar-icons { display: inline-flex; align-items: center; gap: 2px; }
@@ -6083,7 +6118,7 @@ textarea { height: auto; min-height: 64px; padding: 8px 10px; line-height: 1.48;
   background: var(--bg0);
   transition: background-color 0.12s ease;
 }
-.graph-row:hover { background: var(--bg2); }
+.graph-row:hover { background: color-mix(in srgb, var(--accent) 7%, var(--bg1)); }
 .graph-row.selected { background: var(--accent-soft); }
 .graph-row.selected::before { width: 0; }
 .graph-row.selected .graph-subject { font-weight: 600; }
@@ -6144,7 +6179,13 @@ textarea { height: auto; min-height: 64px; padding: 8px 10px; line-height: 1.48;
 }
 .work-tab .n { min-width: 18px; justify-content: center; padding: 0 5px; background: var(--bg2); color: var(--text-dim); font-size: 10px; }
 .work-tab.active .n { background: var(--accent-soft); color: var(--accent); }
-.file-list { width: 272px; padding: 8px 0; background: var(--bg1); border-right: 1px solid var(--hairline); }
+.file-list { position: relative; width: 272px; padding: 8px 0; background: var(--bg1); border-right: 1px solid var(--hairline); overflow: hidden; }
+/* Scrolling lives on an inner layer so the absolute drag handle (a direct
+   child of the non-scrolling .file-list) always spans the full visible
+   height, even after the list scrolls. Scrollbar hidden like the sidebar. */
+.file-list-scroll { height: 100%; overflow-y: auto; scrollbar-width: none; }
+.file-list-scroll::-webkit-scrollbar { width: 0; height: 0; display: none; }
+.file-list .col-resize { right: 0; }
 .file-list-head { padding: 2px 10px 9px; }
 .new-file-btn { min-height: 30px; padding: 0 9px; border: 1px dashed var(--hairline); border-radius: var(--radius-sm); background: transparent; color: var(--text-dim); font-size: var(--fs-meta); }
 .new-file-btn:hover { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
@@ -6154,6 +6195,18 @@ textarea { height: auto; min-height: 64px; padding: 8px 10px; line-height: 1.48;
 .file-row:hover { background: var(--bg2); }
 .file-row.selected { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
 .file-row .status-code { width: 22px; font-size: 10px; }
+/* Diff column: toolbar on top, diff content below. Before this wrapper the
+   toolbar and the diff pane were both direct flex children of .work-content,
+   so they sat side by side and the context dropdown overlapped the empty hint. */
+.diff-area {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+.diff-area .diff-controls { flex: 0 0 auto; justify-content: flex-start; padding: 6px 10px; }
+.diff-area .diff-pane { flex: 1 1 auto; min-height: 0; }
 .diff-pane { background: var(--bg0); }
 .diff-empty { color: var(--text-dim); }
 .commit-form {
@@ -6173,10 +6226,10 @@ textarea { height: auto; min-height: 64px; padding: 8px 10px; line-height: 1.48;
 }
 .commit-form textarea:focus { border-color: var(--accent-line); box-shadow: 0 0 0 3px var(--accent-soft); background: var(--bg1); }
 .commit-count { color: var(--text-faint); font-size: 10px; }
-.commit-form .form-side { gap: 5px 10px; }
+.commit-form .form-side { gap: 8px; justify-content: flex-end; }
 .commit-form .form-side > .btn-primary { min-width: 124px; }
-.amend-toggle { color: var(--text-faint); font-size: 10.5px; }
-.commit-history { border: 1px solid var(--hairline); border-radius: var(--radius-md); background: var(--apple-chrome); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); box-shadow: var(--apple-shadow-pop); }
+.amend-toggle { color: var(--text-dim); font-size: var(--fs-meta); }
+.commit-history { position: absolute; right: 0; bottom: calc(100% + 6px); min-width: 220px; max-height: 220px; overflow-y: auto; border: 1px solid var(--hairline); border-radius: var(--radius-md); background: var(--apple-chrome); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); box-shadow: var(--apple-shadow-pop); }
 
 /* ==========================================================================
    Pull Requests
@@ -6605,7 +6658,16 @@ textarea { height: auto; min-height: 64px; padding: 8px 10px; line-height: 1.48;
 
 .graph-row { background: var(--bg1); }
 .graph-scroll { background: var(--bg0); }
-html[data-theme='light'] .graph-row:hover { background: var(--bg2); }
+html[data-theme='light'] .graph-row:hover { background: color-mix(in srgb, var(--accent) 7%, var(--bg1)); }
+/* Hover must be clearly visible on every row, and the selected row must stay
+   the strongest state. Specificity order: plain hover < selected < selected+hover.
+   Without these, the light-theme hover above (higher specificity than
+   .graph-row.selected) washed an unselected row to near-white and erased the
+   selection highlight on a selected one. */
+html[data-theme] .graph-row.selected { background: var(--accent-soft); }
+html[data-theme] .graph-row.selected:hover {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+}
 html[data-theme='light'] .dash-card:hover,
 html[data-theme='light'] .pr-card:hover,
 html[data-theme='light'] .project-lane:hover,
@@ -6625,7 +6687,7 @@ html[data-theme='light'] .toast {
   .toolbar { gap: 8px; padding: 0 10px; }
   .toolbar-left { gap: 4px; }
   .branch-pill { max-width: 168px; padding-right: 6px; }
-  .segmented button { padding: 0 9px; font-size: var(--fs-meta); }
+  .segmented button { padding: 0 11px; font-size: var(--fs-meta); }
   .toolbar .btn-label { display: none; }
   .toolbar-actions .btn { width: 28px; padding: 0; justify-content: center; }
   .toolbar-actions { gap: 2px; }
@@ -6651,7 +6713,7 @@ html[data-theme='light'] .toast {
 @media (max-width: 760px) {
   .toolbar { height: 44px; }
   .branch-pill { max-width: 120px; }
-  .segmented button { padding: 0 7px; font-size: 10.5px; }
+  .segmented button { padding: 0 8px; font-size: 10.5px; }
   .dashboard-page,
   .ci-page,
   .flow-board-page { padding: 16px 12px 32px; }

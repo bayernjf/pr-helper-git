@@ -155,17 +155,36 @@ export default function Toolbar() {
     };
   }, [view]);
 
-  // Step the collapse level until the row fits. Measured from the three
-  // clusters' real content widths (scrollWidth, not the shrunken track
-  // boxes) — restore an item only when its own cached width fits back in.
-  const measureOverflow = () => {
+  // Signed overflow pressures for the toolbar row. Each is positive when that
+  // constraint is violated, negative when it has that much slack. They must
+  // stay separate: a collapsed action widens only the right cluster, so a
+  // restore decision that folds the left clearance into a single max() can
+  // never fire once the right cluster has shrunk away from the nav.
+  const pressures = () => {
     const tb = toolbarRef.current;
-    if (!tb) return 0;
-    const part = (sel: string) => tb.querySelector<HTMLElement>(sel)?.scrollWidth ?? 0;
+    if (!tb) return { row: 0, left: 0, right: 0 };
+    const nav = tb.querySelector<HTMLElement>('.toolbar-center');
+    const left = tb.querySelector<HTMLElement>('.toolbar-left');
+    const right = tb.querySelector<HTMLElement>('.toolbar-right');
+    if (!nav || !left || !right) return { row: 0, left: 0, right: 0 };
+
+    const part = (el: HTMLElement) => el.scrollWidth;
     const style = getComputedStyle(tb);
     const gap = parseFloat(style.columnGap || style.gap) || 0;
     const pad = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
-    return part('.toolbar-left') + part('.toolbar-center') + part('.toolbar-right') + gap * 2 + pad - tb.clientWidth;
+    // The nav is absolutely centered and out of grid flow, so only the two
+    // side clusters can overshoot the strip — counting the nav here would
+    // collapse actions before they actually collide.
+    const row = part(left) + part(right) + gap * 2 + pad - tb.clientWidth;
+
+    const n = nav.getBoundingClientRect();
+    const l = left.getBoundingClientRect();
+    const r = right.getBoundingClientRect();
+    return {
+      row,
+      left: Math.round(l.right) - Math.round(n.left),
+      right: Math.round(n.right) - Math.round(r.left),
+    };
   };
 
   useEffect(() => { setOverflowCount(0); }, [view]);
@@ -177,19 +196,22 @@ export default function Toolbar() {
     const adjust = () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
-        const over = measureOverflow();
+        const p = pressures();
         const max = collapseOrder.length;
-        if (over > 0 && overflowCount < max) {
+        if (Math.max(p.row, p.left, p.right) > 0 && overflowCount < max) {
           const next = collapseOrder[overflowCount];
           const el = tb.querySelector<HTMLElement>(`[data-action="${next}"]`);
           if (el) itemWidths.current[next] = el.getBoundingClientRect().width;
           setOverflowCount(overflowCount + 1);
           return;
         }
-        if (over < 0 && overflowCount > 0) {
+        if (overflowCount > 0) {
+          // Restoring the last-collapsed action reappears in the right cluster.
+          // Test that cluster (and the row sum) with its cached width added
+          // back — the left clearance is unaffected and must not block it.
           const last = collapseOrder[overflowCount - 1];
           const w = itemWidths.current[last] ?? 0;
-          if (over + w < 0) setOverflowCount(overflowCount - 1);
+          if (Math.max(p.row + w, p.right + w) < 0) setOverflowCount(overflowCount - 1);
         }
       });
     };
@@ -435,7 +457,7 @@ export default function Toolbar() {
               className="icon-btn"
               title={sidebarCollapsed ? t('Show sidebar (⌘B)') : t('Hide sidebar (⌘B)')}
               aria-label={sidebarCollapsed ? t('Show sidebar (⌘B)') : t('Hide sidebar (⌘B)')}
-              aria-pressed={sidebarCollapsed}
+              aria-pressed={!sidebarCollapsed}
               onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
             >
               <IconPanel width={15} height={15} />
@@ -445,7 +467,7 @@ export default function Toolbar() {
               className="icon-btn"
               title={workPanelCollapsed ? t('Show working tree') : t('Hide working tree')}
               aria-label={workPanelCollapsed ? t('Show working tree') : t('Hide working tree')}
-              aria-pressed={workPanelCollapsed}
+              aria-pressed={!workPanelCollapsed}
               onClick={() => setWorkPanelCollapsed(!workPanelCollapsed)}
             >
               <IconPanelBottom width={15} height={15} />
@@ -455,7 +477,7 @@ export default function Toolbar() {
               className="icon-btn"
               title={detailCollapsed ? t('Show commit detail') : t('Hide commit detail')}
               aria-label={detailCollapsed ? t('Show commit detail') : t('Hide commit detail')}
-              aria-pressed={detailCollapsed}
+              aria-pressed={!detailCollapsed}
               onClick={() => setDetailCollapsed(!detailCollapsed)}
             >
               <IconPanelRight width={15} height={15} />

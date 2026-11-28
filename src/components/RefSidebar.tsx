@@ -418,6 +418,10 @@ export default function RefSidebar() {
   return (
     <aside className={`sidebar${sidebarCollapsed ? ' collapsed' : ''}`} style={sidebarStyle}>
       <button type="button" className="col-resize" {...sidebarSeparator} />
+      {/* Drag handle lives on the non-scrolling outer layer; scrolling happens
+          inside .sidebar-scroll. A handle inside the scroll container travels
+          with the content and drifts away once the list scrolls. */}
+      <div className="sidebar-scroll">
       <MergeBanners
         rebaseInProgress={rebaseInProgress}
         revertInProgress={revertInProgress}
@@ -482,10 +486,21 @@ export default function RefSidebar() {
               )}
             </>
           }
-          onOpen={() => {
-            if (r.shortName !== currentBranch) {
-              runAction(checkoutRef(activeRepo!, r.shortName), `Checked out ${r.shortName}`);
+          onSelect={() => {
+            // GitKraken convention: single click only locates the branch tip
+            // in the graph; switching happens on double-click with confirm.
+            window.dispatchEvent(new CustomEvent('git2:reveal-commit', { detail: r.hash }));
+          }}
+          onOpen={async () => {
+            if (r.shortName === currentBranch) return;
+            if ((status?.files.length ?? 0) > 0) {
+              const ok = await confirm(
+                tp('Switch to branch {name}?', { name: r.shortName }),
+                t('You have uncommitted changes; switching carries them over or is blocked when they conflict.'),
+              );
+              if (!ok) return;
             }
+            await runAction(checkoutRef(activeRepo!, r.shortName), `Checked out ${r.shortName}`);
           }}
           onMenu={(e) => openMenu(e, 'local', r.shortName)}
         />
@@ -502,7 +517,19 @@ export default function RefSidebar() {
           key={r.name}
           icon={<IconBranch width={15} height={15} />}
           name={r.shortName}
-          onOpen={() => runAction(checkoutRef(activeRepo!, r.shortName), `Checked out ${r.shortName}`)}
+          onSelect={() => {
+            window.dispatchEvent(new CustomEvent('git2:reveal-commit', { detail: r.hash }));
+          }}
+          onOpen={async () => {
+            if ((status?.files.length ?? 0) > 0) {
+              const ok = await confirm(
+                tp('Switch to branch {name}?', { name: r.shortName }),
+                t('You have uncommitted changes; switching carries them over or is blocked when they conflict.'),
+              );
+              if (!ok) return;
+            }
+            await runAction(checkoutRef(activeRepo!, r.shortName), `Checked out ${r.shortName}`);
+          }}
           onMenu={(e) => openMenu(e, 'remote', r.shortName)}
         />
       ))}
@@ -556,7 +583,19 @@ export default function RefSidebar() {
           key={r.name}
           icon={<IconTag width={15} height={15} />}
           name={r.shortName}
-          onOpen={() => runAction(checkoutRef(activeRepo!, r.shortName), `Checked out ${r.shortName}`)}
+          onSelect={() => {
+            window.dispatchEvent(new CustomEvent('git2:reveal-commit', { detail: r.hash }));
+          }}
+          onOpen={async () => {
+            if ((status?.files.length ?? 0) > 0) {
+              const ok = await confirm(
+                tp('Switch to branch {name}?', { name: r.shortName }),
+                t('You have uncommitted changes; switching carries them over or is blocked when they conflict.'),
+              );
+              if (!ok) return;
+            }
+            await runAction(checkoutRef(activeRepo!, r.shortName), `Checked out ${r.shortName}`);
+          }}
           onMenu={(e) => openMenu(e, 'tag', r.shortName)}
         />
       ))}
@@ -594,6 +633,7 @@ export default function RefSidebar() {
           </span>
         </div>
       ))}
+      </div>
 
       {showNew && activeRepo && (
         <NewBranchModal repo={activeRepo} onClose={() => setShowNew(false)} />

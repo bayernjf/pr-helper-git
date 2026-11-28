@@ -45,7 +45,7 @@ interface MenuState {
 }
 
 export default function CommitGraph() {
-  const { pat, hasServerPat } = usePreferences();
+  const { pat, hasServerPat, detailCollapsed, setDetailCollapsed } = usePreferences();
   const { remote, refs } = useRepoRefs();
   const { status, repoLoading } = useRepoStatus();
   const { activeRepo: currentRepo } = useActiveRepo();
@@ -87,6 +87,18 @@ export default function CommitGraph() {
       else next.add(hash);
       return next;
     });
+  }
+
+  // Clicking a row behaves like the detail-panel toggle: picking a commit
+  // reveals the panel, clicking the same row again deselects and folds it.
+  function handleRowClick(hash: string) {
+    if (selectedHash === hash) {
+      selectCommit(null);
+      setDetailCollapsed(true);
+      return;
+    }
+    selectCommit(hash);
+    if (detailCollapsed) setDetailCollapsed(false);
   }
 
   // Keep the draft aligned when the active path changes externally (repo switch).
@@ -145,6 +157,40 @@ export default function CommitGraph() {
     // The row mounts after this scroll; focus it on the next frame.
     requestAnimationFrame(() => rowRefs.current.get(hash)?.focus());
   }
+
+  // GitKraken-style ref click: a single click on a branch in the sidebar
+  // selects the branch tip here and scrolls it into view. The sidebar
+  // dispatches `git2:reveal-commit`; checkout stays behind double-click +
+  // confirmation over there. rowRefs change per render, so the subscription
+  // is stable and reaches the latest revealRow through a ref.
+  const revealRef = useRef(revealRow);
+  revealRef.current = revealRow;
+  const layoutRef = useRef(layout);
+  layoutRef.current = layout;
+  const loadMoreRef = useRef(loadMore);
+  loadMoreRef.current = loadMore;
+  // A branch tip can sit beyond the loaded window (stale branches sort deep
+  // under date-order), so keep paging until the tip shows up or history ends.
+  async function revealWithHistory(hash: string, attempt: number) {
+    if (attempt > 8) return;
+    if (layoutRef.current.rowOf.get(hash) !== undefined) {
+      revealRef.current(hash);
+      return;
+    }
+    await loadMoreRef.current();
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    await revealWithHistory(hash, attempt + 1);
+  }
+  useEffect(() => {
+    const onReveal = (e: Event) => {
+      const hash = (e as CustomEvent<string>).detail;
+      if (!hash) return;
+      selectCommit(hash);
+      void revealWithHistory(hash, 0);
+    };
+    window.addEventListener('git2:reveal-commit', onReveal);
+    return () => window.removeEventListener('git2:reveal-commit', onReveal);
+  }, [selectCommit]);
 
   // Keyboard navigation over the visible commits. Roving tabindex keeps the
   // graph a single tab stop while arrow/page keys move the selection.
@@ -447,7 +493,7 @@ export default function CommitGraph() {
             tabIndex={-1}
             className={`graph-row${selectedHash === commit.hash ? ' selected' : ''}`}
             style={{ top: row * ROW_H, position: 'absolute', left: 0, right: 0 }}
-            onClick={() => selectCommit(commit.hash)}
+            onClick={() => handleRowClick(commit.hash)}
             onContextMenu={(e) => {
               e.preventDefault();
               selectCommit(commit.hash);

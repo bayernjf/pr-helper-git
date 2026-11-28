@@ -154,6 +154,8 @@ export const ZH: Record<string, string> = {
   'Worktree removed': '工作树已移除',
   'Unable to create the worktree': '无法创建工作树',
   'Unable to lock the worktree': '无法锁定工作树',
+  'Switch to branch {name}?': '切换到分支 {name}？',
+  'You have uncommitted changes; switching carries them over or is blocked when they conflict.': '有未提交的改动：切换时它们会随工作区带到新分支，若冲突则切换会被阻止。',
   'Unable to unlock the worktree': '无法解锁工作树',
   'Unable to remove the worktree': '无法移除工作树',
   'Unable to prune worktrees': '无法清理工作树',
