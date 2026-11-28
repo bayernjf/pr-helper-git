@@ -1,7 +1,7 @@
 // Component smoke tests rendered with react-dom/server. renderToString never
 // runs effects, so no network, local-storage or timer side effects occur;
 // components that need the app context are wrapped with a mock provider.
-import { createElement, Fragment } from 'react';
+import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { PreferencesContext } from '../app-state/preferences-provider';
@@ -17,7 +17,6 @@ import ErrorBoundary from './ErrorBoundary';
 import PrFileReview from './PrFileReview';
 import RepositoriesModal from './RepositoriesModal';
 import ResolveConflictsModal from './ResolveConflictsModal';
-import Titlebar from './Titlebar';
 import WorktreeModal from './WorktreeModal';
 import Toolbar, { pushMenuItems } from './Toolbar';
 
@@ -272,23 +271,11 @@ describe('AuditModal', () => {
   });
 });
 
-describe('Titlebar', () => {
-  it('renders a bare drag strip without interactive controls', () => {
-    const html = withApp(<Titlebar />);
-    // Owner directive (2026-11-28): the strip is a pure drag surface - the
-    // repositories button and the repo selector moved into the toolbar row,
-    // aligned with the module nav.
-    expect(html).not.toContain('PR Helper Git');
-    expect(html).not.toContain('Open repositories panel');
-    expect(html).not.toContain('No repository');
-  });
-});
-
 describe('Toolbar', () => {
   it('shows the no-repository state', () => {
-    // The repository selector lives in the toolbar-left cluster now (moved
-    // from the drag strip); the rest of the chrome is the Toolbar.
-    const html = withApp(createElement(Fragment, null, createElement(Titlebar), createElement(Toolbar)));
+    // The toolbar row IS the window strip now: repo selector + panel toggle
+    // lead the left cluster, aligned with the module nav.
+    const html = withApp(createElement(Toolbar));
     expect(html).toContain('Open repositories panel');
     expect(html).toContain('No repository');
     expect(html).toContain('no repository');

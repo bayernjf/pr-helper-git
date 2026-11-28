@@ -6,6 +6,7 @@ import {
   type ForcePushMode,
 } from '../api';
 import { useActiveBrief, useActiveRepo, usePreferences, useRepoRegistry, useRunAction, useBusy } from '../app-state/hooks';
+import { syncChromeRects } from '../lib/desktop-bridge';
 import AddRepoModal from './AddRepoModal';
 import AuditModal from './AuditModal';
 import { Dropdown } from './Dropdown';
@@ -100,6 +101,36 @@ export default function Toolbar() {
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [dropMenu, setDropMenu] = useState<{ x: number; y: number; kind: DropKind } | null>(null);
   const confirm = useConfirm();
+
+  // The whole toolbar row is the desktop shell's window drag/zoom strip (the
+  // traffic lights share it). Every interactive control reports its frame so
+  // the shell keeps those clicks interactive while the rest of the row drags;
+  // menus portaled below the strip are plain web content. Re-reported on any
+  // child change (git ops appear per view, repo names resize the trigger).
+  useEffect(() => {
+    const toolbar = document.querySelector('.toolbar');
+    if (!toolbar) return;
+    const report = () => {
+      const rects: number[][] = [];
+      toolbar.querySelectorAll('button, [role="tab"], .dropdown-trigger').forEach((el) => {
+        const r = (el as HTMLElement).getBoundingClientRect();
+        rects.push([r.left, r.top, r.width, r.height]);
+      });
+      syncChromeRects(rects);
+    };
+    report();
+    const mo = new MutationObserver(report);
+    mo.observe(toolbar, { childList: true, subtree: true, attributeFilter: ['class'] });
+    const ro = new ResizeObserver(report);
+    ro.observe(toolbar);
+    window.addEventListener('resize', report);
+    return () => {
+      mo.disconnect();
+      ro.disconnect();
+      window.removeEventListener('resize', report);
+      syncChromeRects([]);
+    };
+  }, [view]);
 
   // The command palette opens these dialogs via lightweight custom events.
   useEffect(() => {
