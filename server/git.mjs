@@ -137,7 +137,10 @@ export function parseRefs(output) {
   const refs = [];
   for (const line of output.split('\n')) {
     if (!line) continue;
-    const [hash, refType, name, upstream, shortName, track] = line.split('\t');
+    const [objectname, refType, name, upstream, shortName, track, peeled] = line.split('\t');
+    // Annotated tags point at a tag object, not the commit; the graph and
+    // checkout need the peeled commit, otherwise tag badges never match a row.
+    const hash = refType === 'tag' && peeled ? peeled : objectname;
     let ahead = 0;
     let behind = 0;
     // `%(upstream:track)` reports "[gone]" when the upstream ref disappeared
