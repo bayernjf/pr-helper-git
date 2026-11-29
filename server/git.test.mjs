@@ -89,6 +89,18 @@ describe('parseRefs', () => {
     const refs = parseRefs(out);
     expect(refs[0]).toMatchObject({ ahead: 0, behind: 0, gone: true });
   });
+
+  it('peels annotated tags to the commit they point at', () => {
+    const out = ['tagobj\ttag\trefs/tags/v1.0.0\t\tv1.0.0\t\tcommitobj'].join('\n');
+    const refs = parseRefs(out);
+    expect(refs[0]).toMatchObject({ hash: 'commitobj', type: 'tag', shortName: 'v1.0.0' });
+  });
+
+  it('keeps a lightweight tag object name when there is nothing to peel', () => {
+    const out = ['commitobj\tcommit\trefs/tags/v1.0.0\t\tv1.0.0\t\t'].join('\n');
+    const refs = parseRefs(out);
+    expect(refs[0].hash).toBe('commitobj');
+  });
 });
 
 describe('parseLog', () => {

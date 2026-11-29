@@ -218,7 +218,7 @@ export async function handleGitRead({ method, pathname, query, body, identity },
   if (pathname === '/api/refs' && method === 'GET') {
     try {
       const raw = await git(
-        ['for-each-ref', '--format=%(objectname)\t%(objecttype)\t%(refname)\t%(upstream)\t%(refname:short)\t%(upstream:track)'],
+        ['for-each-ref', '--format=%(objectname)\t%(objecttype)\t%(refname)\t%(upstream)\t%(refname:short)\t%(upstream:track)\t%(*objectname)'],
         repo,
       );
       return ok({ refs: parseRefs(raw) });

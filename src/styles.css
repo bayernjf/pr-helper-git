@@ -701,13 +701,9 @@ div.ref-group-head { gap: 8px; }
 .ref-badges {
   display: inline-flex;
   gap: 4px;
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   min-width: 0;
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
-.ref-badges::-webkit-scrollbar { display: none; }
 .ref-badge {
   display: inline-flex;
   align-items: center;
@@ -723,6 +719,40 @@ div.ref-group-head { gap: 8px; }
 .ref-badge.branch { background: var(--badge-branch-bg); color: var(--badge-branch-text); border: 1px solid var(--badge-branch-border); }
 .ref-badge.remote { background: var(--badge-remote-bg); color: var(--badge-remote-text); border: 1px solid var(--badge-remote-border); }
 .ref-badge.tag { background: var(--badge-tag-bg); color: var(--badge-tag-text); border: 1px solid var(--badge-tag-border); }
+/* Overflow chip: keeps every row free of silent clipping and opens the full
+   ref list on hover/focus (portal-rendered so the row cannot cut it off). */
+.ref-badge.ref-more {
+  padding: 2px 7px;
+  border: 1px dashed var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  cursor: pointer;
+}
+.ref-badge.ref-more:hover,
+.ref-badge.ref-more[aria-expanded='true'] {
+  background: var(--hover);
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+.ref-popover {
+  position: fixed;
+  z-index: 1200;
+  min-width: 210px;
+  max-width: 320px;
+  max-height: 260px;
+  overflow-y: auto;
+  background: var(--ctx-bg);
+  border: 1px solid var(--ctx-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: 6px;
+}
+.ref-pop-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 6px; border-radius: var(--radius-xs); }
+.ref-pop-item:hover { background: var(--hover); }
+.ref-pop-kind { color: var(--faint); font-size: var(--fs-meta); white-space: nowrap; }
 
 /* ---------- Right detail panel ---------- */
 .detail {
