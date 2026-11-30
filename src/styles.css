@@ -2250,9 +2250,15 @@ html[data-theme='light'] .settings-modal .dropdown-trigger { background: #f5f7fc
   background: var(--panel-2);
   font-family: var(--mono);
   font-size: var(--fs-meta);
+  min-width: 0;
 }
 .pr-detail-item .hash { color: var(--faint); }
-.changes-stats { display: inline-flex; gap: 8px; font-family: var(--mono); font-size: var(--fs-meta); }
+/* Paths stay on one line and ellipsize; without nowrap a long path wraps into
+   a vertical stack of fragments when the detail panel is narrowed. */
+.pr-detail-status { flex: 0 0 16px; }
+.pr-detail-path { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-detail-eye { flex: 0 0 auto; display: inline-flex; padding: 0 4px; cursor: pointer; }
+.changes-stats { display: inline-flex; gap: 8px; font-family: var(--mono); font-size: var(--fs-meta); flex: 0 0 auto; white-space: nowrap; }
 .changes-stats .add { color: var(--green); }
 .changes-stats .del { color: var(--red); }
 
