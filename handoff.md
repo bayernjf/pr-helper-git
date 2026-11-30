@@ -34,7 +34,7 @@ every committed file as world-readable.
 - **触发链**：Dashboard 首屏自动 fetch-all 对 34 个仓库一次并发 `git fetch`；当时到 GitHub 的 SSH 443 实测超时，每个 fetch 吃满 120s `NETWORK_TIMEOUT_MS`，桌面服务下同时挂 5 个 `git fetch --all` 子进程，占住 WebView 同源连接，仓库读取请求排队，前端 `repoLoading` 长期不退出。
 - **修复**：新增 `src/lib/fetch-all.ts`（`mapWithConcurrency`，批量 fetch 并发 3，后台超时 20s、手动 60s）；Dashboard 首屏与轮询改走它；`/api/fetch` 接受 1–120s 的 `timeoutMs`（新增 `resolveFetchTimeout`，越界 400）；`src/api/core.ts` 支持 `timeoutMs` 并在超时时抛 `ApiError`；status/log/refs/remote 四个读取请求加 30s 超时，失败结束加载态。
 - **验证**：`npm run lint` / `typecheck:server` / `npm test`（76 files, 1257 tests）/ `npm run build` / `npm run e2e`（162 passed）全绿；新增 `src/lib/fetch-all.test.ts`、`server/fetch-timeout.test.mjs`。
-- **未发布**：版本仍 0.3.21，桌面安装包未重打；待 owner 决定是否出 0.3.22。
+- **发布**：已随 0.3.22 发版并重打桌面安装包（见下方 Release 0.3.22）。
 
 ### 2026-11-30 auriga 接入 Dashboard + Flows（owner 指令）
 
@@ -275,6 +275,18 @@ GraphQL 的 `mergeable` 是 `MERGEABLE / CONFLICTING / UNKNOWN` 枚举，代码�
 `++loadSeqRef.current`，于是 `finally` 的 `seq === loadSeqRef.current`
 永远不成立。改为捕获即将占用的序号（`current + 1`），并用 18777
 浏览器实测：切换仓库完成后 `.loading-bar` 数量为 0。
+
+## Release 0.3.22 (2026-12-01)
+
+范围：桌面版 Git 页 `Loading repository…` 卡死的根因修复。Dashboard 批量
+fetch 由「全部仓库一次并发」改为 3 并发，后台静默 fetch 20s 超时（手动
+60s），`/api/fetch` 新增 1–120s `timeoutMs`；仓库 status/log/refs/remote
+读取加 30s 超时，失败结束加载态并报错。提交：`496ba39`（代码+测试）、
+`c959326`（handoff）。
+
+验证：`npm run lint`、`npm run typecheck:server`、`npm test`（1257 tests /
+76 files）、`npm run build`、`npm run e2e`（162/162）全部通过；`/api/fetch`
+实测越界 400、合法值 200。桌面包重建与安装记录见上方实时段。
 
 ## Release 0.3.21 (2026-11-28)
 
