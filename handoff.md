@@ -28,6 +28,12 @@ every committed file as world-readable.
 > [`docs/pr-helper-migration.md`](docs/pr-helper-migration.md) — 本段只记**实时进度**。
 > 每个迁移会话收尾必须更新本段（这是会话协议的一部分，见该文档 §0 规则 5-6）。
 
+### 2026-12-01 0.3.22 桌面安装
+
+- `npm run desktop`（host Node 24）→ `build/PR Helper Git.app`；`desktop:smoke` 报 `bundle OK: PR Helper Git 0.3.22`。
+- 安装：osascript 退出 0.3.21 → 旧包 ditto 备份到 `~/000mycodes-backups/PR Helper Git 0.3.21-before-0.3.22.app` → 清空 `/Applications/PR Helper Git.app` 后 ditto 新包；288 个文件 SHA-256 与 build 目录逐一相等，Info.plist `CFBundleShortVersionString = 0.3.22`。
+- 启动后实测：内嵌服务 53764，Git 页 auriga 正常显示 26 条提交，无 `Loading repository…` 卡死。
+
 ### 2026-12-01 桌面版 `Loading repository…` 卡死修复
 
 - **现象**：0.3.21 桌面版 Git 页在 auriga 上一直停在 `Loading repository…`；内嵌服务 53764 正常，`/api/status`、`/api/log`、`/api/refs`、`/api/remote` 实测均 200 且 10–40ms；⌘R 重载后立即恢复。
