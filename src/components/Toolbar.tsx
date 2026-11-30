@@ -553,7 +553,7 @@ export default function Toolbar() {
             {t('Working…')}
           </span>
         )}
-        {view === 'git' && (
+        {!busy && view === 'git' && (
         <span className="toolbar-actions">
           <button
             type="button"
