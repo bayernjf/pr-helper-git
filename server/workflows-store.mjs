@@ -3052,7 +3052,7 @@ async function preflightWorkflow(environment, identity, workflowId) {
 // only bound the fan-out on a cold cache.
 var CONFIG_PROBE_TTL_MS = 10 * 60 * 1000;
 var CONFIG_PROBE_FAILURE_TTL_MS = 30 * 1000;
-var CONFIG_PROBE_CONCURRENCY = 6;
+var CONFIG_PROBE_CONCURRENCY = 12;
 var configProbeCache = new Map();
 
 async function mapWithLimit(items, limit, worker) {
