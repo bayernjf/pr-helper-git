@@ -28,6 +28,12 @@ every committed file as world-readable.
 > [`docs/pr-helper-migration.md`](docs/pr-helper-migration.md) — 本段只记**实时进度**。
 > 每个迁移会话收尾必须更新本段（这是会话协议的一部分，见该文档 §0 规则 5-6）。
 
+### 2026-12-01 响应慢与 Push 无反馈修复
+
+- 实测：桌面服务接口本身不慢（`/api/repos` 0.3–0.5s，`status/log/refs` 均 ~20ms）；Flows 的 `/api/flows/inbox` 要 1.2–3.7s，根因是 `listWorkflowConfigurationWarnings` 每次加载都对每个流程探测 Actions / Environments，35 个流程约 70 次 GitHub 调用。Push 实测 SSH 往返 ~3.9s，而 UI 只把按钮变灰，看起来像没反应。
+- 修复：配置探测按仓库缓存 10 分钟、冷启动并发 6，TTL 过期先返回旧投影并后台刷新（`1f59cd6`）；工具栏在写操作期间显示 spinner + “处理中…”（`9863534`）。同进程实测 inbox 3.69s → 0.036s。
+- 验证：`npm run lint`、`typecheck:server`、`npm test`、`npm run build`、`npm run e2e`（162/162）全部通过。
+
 ### 2026-12-01 0.3.22 桌面安装
 
 - `npm run desktop`（host Node 22，v22.23.2）→ `build/PR Helper Git.app`；`desktop:smoke` 报 `bundle OK: PR Helper Git 0.3.22`。
@@ -282,6 +288,15 @@ GraphQL 的 `mergeable` 是 `MERGEABLE / CONFLICTING / UNKNOWN` 枚举，代码�
 `++loadSeqRef.current`，于是 `finally` 的 `seq === loadSeqRef.current`
 永远不成立。改为捕获即将占用的序号（`current + 1`），并用 18777
 浏览器实测：切换仓库完成后 `.loading-bar` 数量为 0。
+
+## Release 0.3.23 (2026-12-01)
+
+范围：桌面版响应慢与 Push 无反馈。Flows 配置探测改为按仓库缓存 10 分钟、
+冷启动 6 并发、过期先返回旧值后台刷新；工具栏新增写操作 spinner 与
+“处理中…”提示。提交：`1f59cd6`（perf）、`9863534`（feat）。
+
+验证：lint / typecheck:server / test / build / e2e（162/162）全绿；inbox
+冷 3.69s、同进程热 0.036s。桌面安装见上方实时段。
 
 ## Release 0.3.22 (2026-12-01)
 
