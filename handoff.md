@@ -31,7 +31,7 @@ every committed file as world-readable.
 ### 2026-12-01 响应慢与 Push 无反馈修复
 
 - 实测：桌面服务接口本身不慢（`/api/repos` 0.3–0.5s，`status/log/refs` 均 ~20ms）；Flows 的 `/api/flows/inbox` 要 1.2–3.7s，根因是 `listWorkflowConfigurationWarnings` 每次加载都对每个流程探测 Actions / Environments，35 个流程约 70 次 GitHub 调用。Push 实测 SSH 往返 ~3.9s，而 UI 只把按钮变灰，看起来像没反应。
-- 修复：配置探测按仓库缓存 10 分钟、冷启动并发 6，TTL 过期先返回旧投影并后台刷新（`1f59cd6`）；工具栏在写操作期间显示 spinner + “处理中…”（`9863534`）。同进程实测 inbox 3.69s → 0.036s。
+- 修复：配置探测按仓库缓存 10 分钟、冷启动并发 12（实测 20 并发反而回退到 4.7s），TTL 过期先返回旧投影并后台刷新（`1f59cd6`、`4880d21`）；工具栏在写操作期间显示 spinner + “处理中…”（`9863534`）。同进程实测 inbox 冷 2.2s、热 0.04s（改前 3.7s）。
 - 验证：`npm run lint`、`typecheck:server`、`npm test`、`npm run build`、`npm run e2e`（162/162）全部通过。
 
 ### 2026-12-01 0.3.22 桌面安装
@@ -292,11 +292,11 @@ GraphQL 的 `mergeable` 是 `MERGEABLE / CONFLICTING / UNKNOWN` 枚举，代码�
 ## Release 0.3.23 (2026-12-01)
 
 范围：桌面版响应慢与 Push 无反馈。Flows 配置探测改为按仓库缓存 10 分钟、
-冷启动 6 并发、过期先返回旧值后台刷新；工具栏新增写操作 spinner 与
+冷启动 12 并发、过期先返回旧值后台刷新；工具栏新增写操作 spinner 与
 “处理中…”提示。提交：`1f59cd6`（perf）、`9863534`（feat）。
 
-验证：lint / typecheck:server / test / build / e2e（162/162）全绿；inbox
-冷 3.69s、同进程热 0.036s。桌面安装见上方实时段。
+验证：lint / typecheck:server / test / build / e2e（162/162）全绿；inbox 冷
+2.2s、同进程热 0.04s。桌面安装见上方实时段。
 
 ## Release 0.3.22 (2026-12-01)
 
