@@ -34,6 +34,12 @@ every committed file as world-readable.
 - 修复：配置探测按仓库缓存 10 分钟、冷启动并发 12（实测 20 并发反而回退到 4.7s），TTL 过期先返回旧投影并后台刷新（`1f59cd6`、`4880d21`）；工具栏在写操作期间显示 spinner + “处理中…”（`9863534`）。同进程实测 inbox 冷 2.2s、热 0.04s（改前 3.7s）。
 - 验证：`npm run lint`、`typecheck:server`、`npm test`、`npm run build`、`npm run e2e`（162/162）全部通过。
 
+### 2026-12-01 0.3.23 桌面安装
+
+- `npm run desktop`（host Node 22）+ `desktop:smoke` → `bundle OK: PR Helper Git 0.3.23`；旧包备份为 `~/000mycodes-backups/PR Helper Git 0.3.22-before-0.3.23.app`，清空后 ditto 新包，288 文件 SHA-256 一致。
+- 实测：内嵌服务 53764，`/api/flows/inbox` 冷 2.34s、热 0.04s；Flows 看板 35 个活跃流程正常渲染；点击 Fetch 后工具栏出现 spinner + “处理中…”，不再只变灰。
+- 首版提示条挤进 Workspace 标签区，`2f093f2` 改为忙碌时用提示替换操作按钮组，重打后截图确认不遮挡。
+
 ### 2026-12-01 0.3.22 桌面安装
 
 - `npm run desktop`（host Node 22，v22.23.2）→ `build/PR Helper Git.app`；`desktop:smoke` 报 `bundle OK: PR Helper Git 0.3.22`。
