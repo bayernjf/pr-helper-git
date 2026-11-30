@@ -3046,6 +3046,57 @@ async function preflightWorkflow(environment, identity, workflowId) {
   });
 }
 
+// Actions/environments probes are two GitHub calls per repository. The inbox
+// runs this on every board load, so without a cache 35 workflows meant ~70
+// round-trips and 1-3s of extra latency. Cache the probe per repository and
+// only bound the fan-out on a cold cache.
+var CONFIG_PROBE_TTL_MS = 10 * 60 * 1000;
+var CONFIG_PROBE_FAILURE_TTL_MS = 30 * 1000;
+var CONFIG_PROBE_CONCURRENCY = 12;
+var configProbeCache = new Map();
+
+async function mapWithLimit(items, limit, worker) {
+  var results = new Array(items.length);
+  var next = 0;
+  async function run() {
+    while (next < items.length) {
+      var index = next++;
+      results[index] = await worker(items[index], index);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(Math.max(1, limit), items.length) }, run));
+  return results;
+}
+
+async function refreshConfigurationProbe(config, identity, repository) {
+  var key = `${identity.installationId || ""}:${repository}`;
+  var parts = ownerAndName(repository);
+  var probe = await Promise.all([
+    installationRequest(config, identity.installationId, `/repos/${parts.owner}/${parts.name}/actions/workflows?per_page=100`).then((result) => ({ available: true, values: result.workflows.filter((item) => item.state === "active") })).catch(() => ({ available: false, values: [] })),
+    installationRequest(config, identity.installationId, `/repos/${parts.owner}/${parts.name}/environments?per_page=100`).then((result) => ({ available: true, values: result.environments.map((item) => item.name) })).catch(() => ({ available: false, values: [] }))
+  ]);
+  var value = { actionsAvailable: probe[0].available, workflows: probe[0].values, environmentsAvailable: probe[1].available, environments: probe[1].values };
+  configProbeCache.set(key, { at: Date.now(), value });
+  if (configProbeCache.size > 200) {
+    var oldest = configProbeCache.keys().next().value;
+    if (oldest !== undefined) configProbeCache.delete(oldest);
+  }
+  return value;
+}
+
+async function probeWorkflowConfiguration(config, identity, repository) {
+  var key = `${identity.installationId || ""}:${repository}`;
+  var cached = configProbeCache.get(key);
+  if (cached) {
+    var ttl = cached.value.actionsAvailable && cached.value.environmentsAvailable ? CONFIG_PROBE_TTL_MS : CONFIG_PROBE_FAILURE_TTL_MS;
+    // Serve the last projection immediately and refresh out of band. The board
+    // must not pay 70 GitHub calls again just because the TTL lapsed.
+    if (Date.now() - cached.at >= ttl) void refreshConfigurationProbe(config, identity, repository).catch(() => undefined);
+    return cached.value;
+  }
+  return refreshConfigurationProbe(config, identity, repository);
+}
+
 async function listWorkflowConfigurationWarnings(environment, identity, reads) {
   const user = await userForLogin(environment, identity.login, identity.githubUserId, identity.installationId);
   const sql = query(environment);
@@ -3053,15 +3104,11 @@ async function listWorkflowConfigurationWarnings(environment, identity, reads) {
   const stored = rows.map((row) => trackedWorkflowFromRow(row)).filter((workflow) => Boolean(workflow) && !workflow.archived);
   if (!identity.installationId) return stored.flatMap((workflow) => workflowConfigurationWarnings(workflow, { actionsAvailable: false, workflows: [], environmentsAvailable: false, environments: [] }));
   const config = parseGithubAppConfig(environment);
-  const results = await Promise.all(stored.map(async (workflow) => {
+  const results = await mapWithLimit(stored, CONFIG_PROBE_CONCURRENCY, async (workflow) => {
     if (workflow.deployments?.length === 0) return workflowConfigurationWarnings(workflow, { actionsAvailable: true, workflows: [], environmentsAvailable: true, environments: [] });
-    const { owner, name } = ownerAndName(workflow.repository);
-    const [actions, environmentsResult] = await Promise.all([
-      installationRequest(config, identity.installationId, `/repos/${owner}/${name}/actions/workflows?per_page=100`).then((result) => ({ available: true, values: result.workflows.filter((item) => item.state === "active") })).catch(() => ({ available: false, values: [] })),
-      installationRequest(config, identity.installationId, `/repos/${owner}/${name}/environments?per_page=100`).then((result) => ({ available: true, values: result.environments.map((item) => item.name) })).catch(() => ({ available: false, values: [] }))
-    ]);
-    return workflowConfigurationWarnings(workflow, { actionsAvailable: actions.available, workflows: actions.values, environmentsAvailable: environmentsResult.available, environments: environmentsResult.values });
-  }));
+    const probe = await probeWorkflowConfiguration(config, identity, workflow.repository);
+    return workflowConfigurationWarnings(workflow, probe);
+  });
   return results.flat();
 }
 async function listRecentWorkflowStageEvents(environment, identity, reads) {

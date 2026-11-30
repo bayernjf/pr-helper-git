@@ -2,6 +2,12 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [Semantic Versioning](https://semver.org/lang/zh-CN/)。版本号在 `package.json` 与 `handoff.md` 之间保持同步。
 
+## [0.3.23] - 2026-12-01
+
+### 改进
+- **Flows 看板提速**：inbox 原先每次加载都为每个流程探测 Actions / Environments，35 个流程约 70 次 GitHub 调用，耗时 1–3 秒。现在按仓库缓存 10 分钟、冷启动最多 12 并发，过期后先返回旧投影并在后台刷新；实测首次冷加载约 2.2s、同进程第二次起约 40ms（改前 3.7s / 1.2–3.7s）。
+- **写操作反馈**：Push / Pull / Fetch 执行期间工具栏显示 spinner 和“处理中…”提示，不再只有按钮变灰，网络往返数秒时也能看出动作已开始。
+
 ## [0.3.22] - 2026-12-01
 
 ### 修复

@@ -5732,6 +5732,20 @@ h1, h2, h3, h4 {
 }
 .toolbar-right { display: flex; align-items: center; gap: 8px; justify-self: end; grid-column: 3; }
 .toolbar-actions { display: inline-flex; align-items: center; gap: 4px; }
+.toolbar-busy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: var(--fs-meta);
+  white-space: nowrap;
+}
+.toolbar-busy .toolbar-spinner { width: 12px; height: 12px; }
 .toolbar-divider { width: 1px; height: 18px; background: var(--hairline); margin: 0 2px; }
 .toolbar-icons { display: inline-flex; align-items: center; gap: 2px; }
 /* Toolbar glyphs must keep their intrinsic size; flex shrinking turned the

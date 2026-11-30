@@ -547,7 +547,13 @@ export default function Toolbar() {
       </div>
 
       <div className="toolbar-right">
-        {view === 'git' && (
+        {busy && (
+          <span className="toolbar-busy" role="status" aria-live="polite">
+            <span className="spinner toolbar-spinner" aria-hidden="true" />
+            {t('Working…')}
+          </span>
+        )}
+        {!busy && view === 'git' && (
         <span className="toolbar-actions">
           <button
             type="button"
