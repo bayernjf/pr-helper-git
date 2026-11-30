@@ -12,11 +12,23 @@ export class ApiError extends Error {
   }
 }
 
-export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export type RequestOptions = RequestInit & {
+  /** Abort the request after this many milliseconds. */
+  timeoutMs?: number;
+};
+
+export async function request<T>(path: string, options?: RequestOptions): Promise<T> {
+  const { timeoutMs, ...init } = options ?? {};
+  if (timeoutMs && !init.signal && typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+    init.signal = AbortSignal.timeout(timeoutMs);
+  }
   let response: Response;
   try {
     response = await fetch(path, { cache: 'no-store', ...init });
   } catch (err) {
+    if (err instanceof DOMException && (err.name === 'AbortError' || err.name === 'TimeoutError')) {
+      throw new ApiError(0, 'request timed out', String(err));
+    }
     throw new ApiError(0, 'network error — is the local server running?', String(err));
   }
   let payload: unknown = null;

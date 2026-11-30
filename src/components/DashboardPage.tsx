@@ -10,6 +10,12 @@ import { openExternal, removeRepo, fetchRepo, getRemote, githubProxy, pushRepo }
 import { useActiveRepo, usePreferences, useRepoRegistry } from '../app-state/hooks';
 import { useAppToast } from '../app-state/toast';
 import { activityLevel, relativeAge, repoIsClean, wipCount } from '../lib/repo-sort';
+import {
+  BACKGROUND_FETCH_TIMEOUT_MS,
+  FETCH_ALL_CONCURRENCY,
+  MANUAL_FETCH_TIMEOUT_MS,
+  mapWithConcurrency,
+} from '../lib/fetch-all';
 import type { RepoBrief } from '../types';
 import { Dropdown } from './Dropdown';
 import { ContextMenu } from './context-menu';
@@ -90,7 +96,7 @@ export default function DashboardPage() {
   useEffect(() => {
     if (initialFetchStarted.current || !reposLoaded || repos.length === 0) return;
     initialFetchStarted.current = true;
-    void fetchAll({ silent: true });
+    void fetchAll({ silent: true, timeoutMs: BACKGROUND_FETCH_TIMEOUT_MS });
   }, [reposLoaded, repos.length]);
 
   // Silent background fetch-all every 10 minutes. The interval is stable —
@@ -107,7 +113,11 @@ export default function DashboardPage() {
       if (Date.now() - lastFetchAll.current < AUTO_FETCH_MS - 1500) return;
       lastFetchAll.current = Date.now();
       setFetchingAll(true);
-      Promise.allSettled(reposRef.current.map((r) => fetchRepo(r.path)))
+      mapWithConcurrency(
+        reposRef.current,
+        FETCH_ALL_CONCURRENCY,
+        (r) => fetchRepo(r.path, false, BACKGROUND_FETCH_TIMEOUT_MS),
+      )
         .then(() => refresh().catch(() => undefined))
         .catch(() => undefined)
         .finally(() => setFetchingAll(false));
@@ -230,9 +240,16 @@ export default function DashboardPage() {
     [repos],
   );
 
-  async function fetchAll({ silent = false }: { silent?: boolean } = {}) {
+  async function fetchAll({
+    silent = false,
+    timeoutMs = MANUAL_FETCH_TIMEOUT_MS,
+  }: { silent?: boolean; timeoutMs?: number } = {}) {
     setFetchingAll(true);
-    const results = await Promise.allSettled(repos.map((r) => fetchRepo(r.path)));
+    const results = await mapWithConcurrency(
+      repos,
+      FETCH_ALL_CONCURRENCY,
+      (r) => fetchRepo(r.path, false, timeoutMs),
+    );
     const failed = results.filter((r) => r.status === 'rejected').length;
     lastFetchAll.current = Date.now();
     try {

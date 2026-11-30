@@ -116,7 +116,7 @@ describe('Dashboard first paint freshness', () => {
     await act(async () => {
       for (let i = 0; i < 10; i += 1) await Promise.resolve();
     });
-    expect(api.fetchRepo).toHaveBeenCalledWith(repo.path);
+    expect(api.fetchRepo).toHaveBeenCalledWith(repo.path, false, 20000);
   });
 
   it('calls a branch without an upstream out, instead of reporting it clean', async () => {

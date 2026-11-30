@@ -8,6 +8,20 @@ import { appendAudit }from './store.mjs'
 import { reconcileRepositoryNow }from './automation.mjs'
 import { NETWORK_TIMEOUT_MS, gitFail }from './routes-git-helpers.mjs'
 
+export const FETCH_TIMEOUT_MIN_MS = 1_000;
+// The caller may shorten the network cap but never extend it past the default.
+export const FETCH_TIMEOUT_MAX_MS = NETWORK_TIMEOUT_MS;
+
+/**
+ * Resolve the optional `timeoutMs` field of a fetch request.
+ * Returns undefined for "use the default", null for an invalid value.
+ */
+export function resolveFetchTimeout(raw) {
+  if (raw === undefined || raw === null) return undefined;
+  if (!Number.isInteger(raw) || raw < FETCH_TIMEOUT_MIN_MS || raw > FETCH_TIMEOUT_MAX_MS) return null;
+  return raw;
+}
+
 /** Extract `owner/name` from the GitHub remote forms the desktop app can configure. */
 export function githubRepositoryFromRemote(raw) {
   if (typeof raw !== 'string') return null;
@@ -38,10 +52,12 @@ export async function handleGitWriteNetwork({ method, pathname, query, body, ide
     const remote = typeof body.remote === 'string' && body.remote.trim() ? body.remote.trim() : null;
     if (remote && !/^[A-Za-z0-9._-]{1,64}$/.test(remote)) return fail(400, 'invalid remote name');
     const prune = body.prune === true;
+    const timeout = resolveFetchTimeout(body.timeoutMs);
+    if (timeout === null) return fail(400, 'invalid timeoutMs');
     try {
       const argv = remote ? ['fetch', '--', remote] : ['fetch', '--all'];
       if (prune) argv.splice(1, 0, '--prune');
-      await git(argv, repo, { timeout: NETWORK_TIMEOUT_MS });
+      await git(argv, repo, { timeout: timeout ?? NETWORK_TIMEOUT_MS });
     } catch (err) {
       return gitFail(err, 'git fetch failed');
     }
