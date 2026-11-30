@@ -109,9 +109,14 @@ export const pruneRepos = () =>
     body: '{}',
   });
 
+// Interactive repository reads must fail fast: a stalled request would leave
+// the workspace on "Loading repository…" until the browser gives up on its own.
+const REPO_READ_TIMEOUT_MS = 30_000;
+
 export const getStatus = (repo: string) =>
   request<{ status: ParsedStatus; state: ParsedStatus['state'] }>(
     `/api/status?repo=${encodeURIComponent(repo)}`,
+    { timeoutMs: REPO_READ_TIMEOUT_MS },
   );
 
 export const getLog = (
@@ -129,6 +134,7 @@ export const getLog = (
   if (filters?.until) params.push(`until=${encodeURIComponent(filters.until)}`);
   return request<{ commits: Commit[]; scope?: string; path?: string | null; filters?: LogFilters }>(
     params.join('&'),
+    { timeoutMs: REPO_READ_TIMEOUT_MS },
   );
 };
 
@@ -156,7 +162,7 @@ export const rebaseInteractive = (
 ) => post('/api/rebase/interactive', { repo, base, commands });
 
 export const getRefs = (repo: string) =>
-  request<{ refs: Ref[] }>(`/api/refs?repo=${encodeURIComponent(repo)}`);
+  request<{ refs: Ref[] }>(`/api/refs?repo=${encodeURIComponent(repo)}`, { timeoutMs: REPO_READ_TIMEOUT_MS });
 
 export const getWorktrees = (repo: string) =>
   request<{ worktrees: WorktreeEntry[] }>(`/api/worktrees?repo=${encodeURIComponent(repo)}`);
@@ -185,7 +191,7 @@ export const getCommitInfo = (repo: string, sha: string) =>
   );
 
 export const getRemote = (repo: string) =>
-  request<{ remote: RemoteInfo | null }>(`/api/remote?repo=${encodeURIComponent(repo)}`);
+  request<{ remote: RemoteInfo | null }>(`/api/remote?repo=${encodeURIComponent(repo)}`, { timeoutMs: REPO_READ_TIMEOUT_MS });
 
 export const getRemotes = (repo: string) =>
   request<{ remotes: RemoteEntry[] }>(`/api/remotes?repo=${encodeURIComponent(repo)}`);

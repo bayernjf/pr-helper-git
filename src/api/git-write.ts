@@ -151,7 +151,8 @@ export type MergeStrategy = 'default' | 'no-ff' | 'ff-only' | 'squash';
 export const mergeRef = (repo: string, ref: string, strategy: MergeStrategy = 'default') =>
   post('/api/merge', { repo, ref, strategy });
 
-export const fetchRepo = (repo: string, prune = false) => post('/api/fetch', { repo, prune });
+export const fetchRepo = (repo: string, prune = false, timeoutMs?: number) =>
+  post('/api/fetch', { repo, prune, ...(timeoutMs ? { timeoutMs } : {}) });
 
 export const pullRepo = (repo: string, rebase = false) =>
   post('/api/pull', { repo, rebase });

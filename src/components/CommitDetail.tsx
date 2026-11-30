@@ -216,13 +216,13 @@ export default function CommitDetail() {
               style={{ width: '100%', textAlign: 'left' }}
               onClick={() => openPatch(f)}
             >
-              <span style={{ color: statusColor(f.status), width: 16 }}>{f.status.slice(0, 1)}</span>
-              <IconFile width={13} height={13} style={{ color: 'var(--faint)' }} />
-              <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.path}</span>
+              <span className="pr-detail-status" style={{ color: statusColor(f.status) }}>{f.status.slice(0, 1)}</span>
+              <IconFile width={13} height={13} style={{ color: 'var(--faint)', flexShrink: 0 }} />
+              <span className="pr-detail-path" title={f.path}>{f.path}</span>
               <span
                 role="button"
                 aria-label={t("View file at this commit")}
-                style={{ display: 'inline-flex', padding: '0 4px', cursor: 'pointer' }}
+                className="pr-detail-eye"
                 onClick={(e) => {
                   e.stopPropagation();
                   setViewer(f.path);

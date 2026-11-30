@@ -2,6 +2,12 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [Semantic Versioning](https://semver.org/lang/zh-CN/)。版本号在 `package.json` 与 `handoff.md` 之间保持同步。
 
+## [0.3.22] - 2026-12-01
+
+### 修复
+- **Dashboard 自动 fetch 拖死仓库加载**：首屏与 10 分钟轮询原先对全部仓库一次性发起 `git fetch`，远端不可达时每个请求挂满 120 秒的服务端超时，占满 WebView 对同一主机的连接，Git 页随即长期停在 `Loading repository…`。现在批量 fetch 限 3 并发、后台静默 fetch 超时降到 20 秒（手动批量 60 秒），`/api/fetch` 支持调用方传入 1–120 秒的 `timeoutMs`；仓库 status/log/refs/remote 四个读取请求增加 30 秒超时，失败会结束加载态并报错，不再无限转圈。
+- **Commit 详情长路径折行**：右侧详情面板拖窄时，长文件路径会折成竖排碎片。现在路径单行省略并带悬浮完整路径，状态字母、眼睛按钮和 `+N -N` 统计固定宽度不收缩。
+
 ## [0.3.21] - 2026-11-28
 
 ### 变更
