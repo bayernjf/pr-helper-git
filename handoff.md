@@ -30,9 +30,10 @@ every committed file as world-readable.
 
 ### 2026-12-01 0.3.22 桌面安装
 
-- `npm run desktop`（host Node 24）→ `build/PR Helper Git.app`；`desktop:smoke` 报 `bundle OK: PR Helper Git 0.3.22`。
+- `npm run desktop`（host Node 22，v22.23.2）→ `build/PR Helper Git.app`；`desktop:smoke` 报 `bundle OK: PR Helper Git 0.3.22`。
 - 安装：osascript 退出 0.3.21 → 旧包 ditto 备份到 `~/000mycodes-backups/PR Helper Git 0.3.21-before-0.3.22.app` → 清空 `/Applications/PR Helper Git.app` 后 ditto 新包；288 个文件 SHA-256 与 build 目录逐一相等，Info.plist `CFBundleShortVersionString = 0.3.22`。
 - 启动后实测：内嵌服务 53764，Git 页 auriga 正常显示 26 条提交，无 `Loading repository…` 卡死。
+- 同包包含 11-29 遗留的 Commit 详情路径排版改动，本日补提交为 `ac29de3 fix(ui): keep commit file paths on one line`（代码已随 0.3.22 构建，此前只在工作区未入库）。
 
 ### 2026-12-01 桌面版 `Loading repository…` 卡死修复
 
