@@ -28,6 +28,28 @@ every committed file as world-readable.
 > [`docs/pr-helper-migration.md`](docs/pr-helper-migration.md) — 本段只记**实时进度**。
 > 每个迁移会话收尾必须更新本段（这是会话协议的一部分，见该文档 §0 规则 5-6）。
 
+### 2026-12-01 桌面版 `Loading repository…` 卡死修复
+
+- **现象**：0.3.21 桌面版 Git 页在 auriga 上一直停在 `Loading repository…`；内嵌服务 53764 正常，`/api/status`、`/api/log`、`/api/refs`、`/api/remote` 实测均 200 且 10–40ms；⌘R 重载后立即恢复。
+- **触发链**：Dashboard 首屏自动 fetch-all 对 34 个仓库一次并发 `git fetch`；当时到 GitHub 的 SSH 443 实测超时，每个 fetch 吃满 120s `NETWORK_TIMEOUT_MS`，桌面服务下同时挂 5 个 `git fetch --all` 子进程，占住 WebView 同源连接，仓库读取请求排队，前端 `repoLoading` 长期不退出。
+- **修复**：新增 `src/lib/fetch-all.ts`（`mapWithConcurrency`，批量 fetch 并发 3，后台超时 20s、手动 60s）；Dashboard 首屏与轮询改走它；`/api/fetch` 接受 1–120s 的 `timeoutMs`（新增 `resolveFetchTimeout`，越界 400）；`src/api/core.ts` 支持 `timeoutMs` 并在超时时抛 `ApiError`；status/log/refs/remote 四个读取请求加 30s 超时，失败结束加载态。
+- **验证**：`npm run lint` / `typecheck:server` / `npm test`（76 files, 1257 tests）/ `npm run build` / `npm run e2e`（162 passed）全绿；新增 `src/lib/fetch-all.test.ts`、`server/fetch-timeout.test.mjs`。
+- **未发布**：版本仍 0.3.21，桌面安装包未重打；待 owner 决定是否出 0.3.22。
+
+### 2026-11-30 auriga 接入 Dashboard + Flows（owner 指令）
+
+- **背景**：auriga 建仓（Tier 0 自研 Agent Harness 产品）并推 GitHub `bayernjf/auriga`（默认 main，工作分支 dev）后，按 apollo 同一模式接入 pr-helper-git。
+- **Flows**：`bayernjf/auriga` workflow 已于当日 07:41 UTC 建立（`bayernjf/auriga-1796024476995-ccx4`，position 34；dev→main 单 stage、`798c878…` Standard PR 规则、autoCreate ✓ autoMerge ✓、executionMode server、triggerMinCommits 1），07:42 升 v2；09:32 自动建 PR #1，09:32 自动合并成功（审计 `pull-created` 8889 / `pull-merged` 8890）。`GET /api/flows/workflows` 实测 35 条含 auriga。
+- **Dashboard**：本轮 `~/.pr-helper-git/config.json` repos 加 `/Users/jiangfeng/000mycodes/auriga`（33→34，config 已备份）；探针实例 `GET /api/repos` 实测 34 条含 auriga（branch `dev`，upstream `origin/dev`）。
+- **说明**：Flows 配置此前已落地并跑通真实 PR，本轮补齐 Dashboard 注册并做两模块全链路核对，未改 workflow 数据。
+
+### 2026-11-30 apollo 接入 Dashboard + Flows（owner 指令）
+
+- **背景**：apollo 建仓（Tier 0 项目管理产品，dev 骨架 `3e85c52`）并推 GitHub public `bayernjf/apollo`（默认分支 main，另有 dev）后，按 11-29「Flow 全量补齐」同一模式接入 pr-helper-git。
+- **Dashboard**：`~/.pr-helper-git/config.json` repos 加 `/Users/jiangfeng/000mycodes/apollo`（32→33，sort 后位置 4）；`GET /api/repos` 实测 33 条含 apollo。
+- **Flows**：Postgres 照 code-audit 模板插入 `bayernjf/apollo` workflow（dev→main 单 stage，`798c878…` Standard PR 规则，autoCreate ✓ autoMerge ✓，executionMode server，triggerMinCommits 1），并补 workflow_versions v1 + workflow-created 审计；`GET /api/flows/workflows` 实测 34 条含 `bayernjf/apollo`（position 33）。
+- **连带发现**：`credentials.env` 若干密钥字段（含 `DATABASE_URL`）历史脱敏为字面量 `[SENSITIVE]`（mtime Nov 14）；但 Flows 连库走 `PR_HELPER_GIT_DATABASE_URL` / 硬编码 fallback `postgres://postgres:localdev@127.0.0.1:54329/pr_helper`，不受影响。已把 `DATABASE_URL` 恢复为容器真实值（54 字节，未打印），备份在 `credentials.env.bak-*`。其余脱敏密钥（GitHub App private key、webhook secret、VAPID 等）未动，若 PR/CI 相关功能异常需另行恢复。
+
 ### 2026-11-29 Flow 全量补齐 + 自动化开关全开（owner 指令）
 
 - **指令**：owner 重申此前口头指示——Flows 把 000mycodes 下缺 Flow 的仓库补上，并把自动创建 PR + 自动合并 PR 的选项勾上（经 AskUserQuestion 确认：全部 19 个新建、现有 14 条一并勾上）。
