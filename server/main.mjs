@@ -15,7 +15,7 @@ import { resolveToken } from './identity.mjs';
 import { handleGitRoute } from './routes-git.mjs';
 import { startAutomation, handleGithubWebhook } from './automation.mjs';
 import { handleGithubRoute } from './routes-github.mjs';
-import { handleFlowsRoute } from './flows.mjs';
+import { handleFlowsRoute, warmFlowConfiguration, closeFlowDatabase } from './flows.mjs';
 import { handleCiHealthRoute } from './ci-health.mjs';
 import { handleGithubOAuthRoute } from './github-oauth.mjs';
 import { handleA2aPublicRoute, handleA2aAdminRoute, isA2aPublicPath } from './a2a.mjs';
@@ -415,6 +415,10 @@ server.listen(PORT, HOST, async () => {
   } catch (err) {
     console.error('watch setup failed:', err.message);
   }
+  // The Flows board caches Actions/environment probes per repository for 10
+  // minutes; a freshly started desktop otherwise pays ~2s of GitHub round-trips
+  // on its first inbox load. Prime that cache in the background.
+  void warmFlowConfiguration().catch(() => undefined);
   if (isDesktop) {
     // Machine-readable one-line readiness signal for a desktop shell so it
     // can learn the ephemeral port and token without parsing prose.
