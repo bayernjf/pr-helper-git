@@ -10,7 +10,7 @@ every committed file as world-readable.
 ## 待办登记（标准）
 
 > 本段是本产品唯一活跃待办入口；详细背景见下方原有章节。
-> 最近同步：2026-11-28
+> 最近同步：2026-12-01
 
 <!-- tier:todos v1 -->
 | id | title | status | priority | owner | next | evidence | updated |
@@ -38,6 +38,7 @@ every committed file as world-readable.
 
 - `npm run desktop`（host Node 22）+ `desktop:smoke` → `bundle OK: PR Helper Git 0.3.23`；旧包备份为 `~/000mycodes-backups/PR Helper Git 0.3.22-before-0.3.23.app`，清空后 ditto 新包，288 文件 SHA-256 一致。
 - 实测：内嵌服务 53764，`/api/flows/inbox` 冷 2.34s、热 0.04s；Flows 看板 35 个活跃流程正常渲染；点击 Fetch 后工具栏出现 spinner + “处理中…”，不再只变灰。
+- 2026-12-01 同步状态：`origin/dev..HEAD` = 1（`aeba94f` chore(gitignore) 已提交未推送）。
 - 首版提示条挤进 Workspace 标签区，`2f093f2` 改为忙碌时用提示替换操作按钮组，重打后截图确认不遮挡。
 
 ### 2026-12-01 0.3.22 桌面安装
