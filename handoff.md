@@ -19,6 +19,7 @@ every committed file as world-readable.
 | PH-02 | P5-1 判定证据补齐 | closed | p1 | self | 已补齐（通过，间接证据，2026-11-27） | `docs/phase5-p5-2-approval.md` §3 | 2026-11-27 |
 | PH-03 | GitHub Device Flow 实网授权走查 | closed | p1 | self | 实网 ✅（2026-11-28）：owner 启用 2FA 后内置浏览器走通 start→输码→Authorize→poll connected；身份 `bayernjf`（id 41980865）落 config.json `github.oauth`（0600）；installations 发现 1 个安装 | `docs/pr-helper-migration.md` Device Flow 行 | 2026-11-28 |
 | PH-04 | atlas Flow 规则切换到 Standard PR | closed | p1 | self | 规则切到 `798c878…` 后 drain 自动重生成并建 PR #191，gitleaks 修好后 CI 绿，action `4912` 自动合并成功（2026-11-28） | [atlas#191](https://github.com/bayernjf/atlas/pull/191) | 2026-11-28 |
+| PH-05 | 前端大文件结构性拆分 | open | p3 | self | 独立重构批次，不在功能/发布提交里夹带：先拆 `src/i18n.ts` 字典为按命名空间模块并保持对外导出不变，再拆 `FlowEditor` 子组件；每步跑 lint/test/build/e2e，行为保持一致 | 0.3.24 审计：`src/i18n.ts` 1515 行、`FlowEditor.tsx` 1121、`FlowBoard.tsx` 946、`SettingsModal.tsx` 869、`FlowDetail.tsx` 838；`server/workflows-store.mjs` 3633 行为冻结引擎，不纳入拆分 | 2026-12-01 |
 <!-- /tier:todos -->
 
 
