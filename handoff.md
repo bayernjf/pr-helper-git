@@ -296,6 +296,21 @@ GraphQL 的 `mergeable` 是 `MERGEABLE / CONFLICTING / UNKNOWN` 枚举，代码�
 永远不成立。改为捕获即将占用的序号（`current + 1`），并用 18777
 浏览器实测：切换仓库完成后 `.loading-bar` 数量为 0。
 
+## Release 0.3.24 (2026-12-01)
+
+范围：启动与网络收敛、发布链路补课。Flows 启动后台预热配置探测缓存，
+数据库连接改为按 URL 复用；Dashboard 自动 fetch 增加失败退避与抖动，
+远端身份/PR 扇出限 4 并发；CI 增加 concurrency 并跳过 merge-to-dev 的重复
+桌面构建；删除未引用的 `server/push.mjs`；新增 `scripts/release.mjs`
+（prepare/gate/publish/status）。发布：补打 `v0.3.22`、`v0.3.23` tag，
+`v0.3.24` 作为 latest Release 携带 dmg/zip/SHA256SUMS。
+
+验证：`npm run lint`、`npm run typecheck:server`、`npm test`（76 files /
+1257 tests）、`npm run build`、`npm run e2e`（162/162）、
+`desktop:native-test`、`BUNDLE_NODE=1 desktop:dist`、
+`BUNDLE_NODE=1 desktop:smoke`（bundle OK 0.3.24）与
+`shasum -a 256 -c SHA256SUMS` 全部通过。
+
 ## Release 0.3.23 (2026-12-01)
 
 范围：桌面版响应慢与 Push 无反馈。Flows 配置探测改为按仓库缓存 10 分钟、

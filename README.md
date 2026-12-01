@@ -478,7 +478,9 @@ and test workflow. [AGENTS.md](AGENTS.md) is the contract for AI agents, and
 正式发布版（含官方捆绑 Node 22、dmg/zip 与 SHA256SUMS）从 GitHub Releases 下载：
 <https://github.com/bayernjf/pr-helper-git/releases/latest>
 
-- 当前最新：**v0.3.11**（正式版，未签名 — 首次打开需右键 → 打开以绕过 Gatekeeper）
+- 当前最新：**v0.3.24**（正式版，未签名 — 首次打开需右键 → 打开以绕过 Gatekeeper）
+- 0.3.24 启动与网络收敛：Flows 看板在服务启动时后台预热配置探测缓存，首次打开不再现付约 2.2 秒；Flows 数据库连接改为复用；Dashboard 自动 fetch 对失败仓库退避并加抖动，远端身份/PR 扇出限 4 并发
+- 0.3.23 Flows 看板配置探测按仓库缓存 10 分钟、TTL 过期先返回旧投影并后台刷新；写操作期间工具栏显示 spinner 和“处理中…”
 - 0.3.11 CI 健康看板：PR 级通过率、失败原因分布、CI 阻塞开放 PR、合并后 CI；
   只读，10 分钟缓存，支持仓库范围与 7/30/90 天窗口
 - 0.3.10 更新器：下载进度显示速度与剩余时间；下载失败时菜单项变为
@@ -594,6 +596,14 @@ Privacy & Security**.
 `npm run desktop:dist` builds the app and writes a zip, a dmg and
 `SHA256SUMS` under `build/release/`. With no Apple credentials it produces
 unsigned local artifacts; that is enough for use on this machine.
+
+发布走 `scripts/release.mjs`：`npm run release:prepare -- 0.3.24` 负责
+ff-merge `origin/main`、改版本号并校验 CHANGELOG/handoff 段落；
+`npm run release:gate` 跑完整 gate 并产出 dmg/zip/SHA256SUMS；
+合并 release PR 后 `npm run release:publish` 把 annotated tag 打在
+`chore(release): X.Y.Z` 提交上，创建 GitHub Release、上传三件资产并校验
+`releases/latest` 的资产清单。`npm run release:status` 只读核对当前
+包版本、远端 tag 与最新 Release 是否对齐。
 
 For a build that can run on a Mac without Node installed, bundle the official
 runtime:
