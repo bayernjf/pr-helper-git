@@ -32,6 +32,14 @@ const SORT_KEY = STORAGE_KEYS.dashboardSort;
 const VIEW_KEY = STORAGE_KEYS.dashboardView;
 const AUTO_FETCH_KEY = STORAGE_KEYS.dashboardAutofetch;
 const AUTO_FETCH_MS = 10 * 60_000;
+// Spread automatic sweeps over a two-minute window so a laptop waking from
+// sleep does not hit every remote in lock-step with the previous session.
+const AUTO_FETCH_JITTER_MS = 2 * 60_000;
+// Repositories whose fetch failed back off instead of retrying every 10
+// minutes against a remote that is already known to be unreachable.
+const FETCH_FAILURE_BASE_MS = 2 * 60_000;
+const FETCH_FAILURE_MAX_MS = 30 * 60_000;
+const PR_FETCH_CONCURRENCY = 4;
 const PIN_KEY = STORAGE_KEYS.pinned;
 
 function loadPinned(): string[] {
@@ -73,9 +81,25 @@ export default function DashboardPage() {
   const [pushingPath, setPushingPath] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number; repo: RepoBrief } | null>(null);
-  const lastFetchAll = useRef(0);
+  const nextAutoFetch = useRef(Date.now() + AUTO_FETCH_MS + Math.random() * AUTO_FETCH_JITTER_MS);
+  const fetchBackoff = useRef(new Map<string, { failures: number; retryAt: number }>());
   const initialFetchStarted = useRef(false);
   const removeHint = t('Only removes it from this list. The local clone and GitHub remote stay untouched.');
+
+  function autoFetchDue(path: string) {
+    const entry = fetchBackoff.current.get(path);
+    return !entry || entry.retryAt <= Date.now();
+  }
+
+  function noteFetchOutcome(path: string, failed: boolean) {
+    if (!failed) {
+      fetchBackoff.current.delete(path);
+      return;
+    }
+    const failures = (fetchBackoff.current.get(path)?.failures ?? 0) + 1;
+    const delay = Math.min(FETCH_FAILURE_MAX_MS, FETCH_FAILURE_BASE_MS * 2 ** (failures - 1));
+    fetchBackoff.current.set(path, { failures, retryAt: Date.now() + delay });
+  }
 
   // 30s status refresh while the dashboard is visible.
   useEffect(() => {
@@ -96,7 +120,7 @@ export default function DashboardPage() {
   useEffect(() => {
     if (initialFetchStarted.current || !reposLoaded || repos.length === 0) return;
     initialFetchStarted.current = true;
-    void fetchAll({ silent: true, timeoutMs: BACKGROUND_FETCH_TIMEOUT_MS });
+    void fetchAll({ silent: true, timeoutMs: BACKGROUND_FETCH_TIMEOUT_MS, force: true });
   }, [reposLoaded, repos.length]);
 
   // Silent background fetch-all every 10 minutes. The interval is stable —
@@ -110,17 +134,8 @@ export default function DashboardPage() {
     if (!autoFetch) return;
     const timer = window.setInterval(() => {
       if (document.hidden || fetchingRef.current || document.querySelector('.modal-backdrop')) return;
-      if (Date.now() - lastFetchAll.current < AUTO_FETCH_MS - 1500) return;
-      lastFetchAll.current = Date.now();
-      setFetchingAll(true);
-      mapWithConcurrency(
-        reposRef.current,
-        FETCH_ALL_CONCURRENCY,
-        (r) => fetchRepo(r.path, false, BACKGROUND_FETCH_TIMEOUT_MS),
-      )
-        .then(() => refresh().catch(() => undefined))
-        .catch(() => undefined)
-        .finally(() => setFetchingAll(false));
+      if (reposRef.current.length === 0 || Date.now() < nextAutoFetch.current) return;
+      void fetchAll({ silent: true, timeoutMs: BACKGROUND_FETCH_TIMEOUT_MS, source: reposRef.current });
     }, 60_000);
     return () => window.clearInterval(timer);
   }, [autoFetch, refresh]);
@@ -139,9 +154,11 @@ export default function DashboardPage() {
     const snapshot = repos;
     void (async () => {
       const next: Record<string, number | null> = {};
-      const identities = await Promise.allSettled(snapshot.map((r) => getRemote(r.path)));
+      // Bound the local git + GitHub fan-out: 34 repositories otherwise open
+      // one `git remote get-url` and one REST call each at the same instant.
+      const identities = await mapWithConcurrency(snapshot, PR_FETCH_CONCURRENCY, (r) => getRemote(r.path));
       const ownerMap: Record<string, string | null> = {};
-      repos.forEach((r, i) => {
+      snapshot.forEach((r, i) => {
         const id = identities[i].status === 'fulfilled' ? identities[i].value.remote : null;
         ownerMap[r.path] = id?.isGithub && id.owner ? id.owner : null;
       });
@@ -151,8 +168,10 @@ export default function DashboardPage() {
         setPrCounts({});
         return;
       }
-      await Promise.allSettled(
-        repos.map(async (r, i) => {
+      await mapWithConcurrency(
+        snapshot,
+        PR_FETCH_CONCURRENCY,
+        async (r, i) => {
           const id = identities[i].status === 'fulfilled' ? identities[i].value.remote : null;
           if (!id?.isGithub || !id.owner || !id.repo) {
             next[r.path] = null;
@@ -167,7 +186,7 @@ export default function DashboardPage() {
           } catch {
             next[r.path] = null;
           }
-        }),
+        },
       );
       if (alive) setPrCounts(next);
     })();
@@ -243,23 +262,36 @@ export default function DashboardPage() {
   async function fetchAll({
     silent = false,
     timeoutMs = MANUAL_FETCH_TIMEOUT_MS,
-  }: { silent?: boolean; timeoutMs?: number } = {}) {
+    force = false,
+    source,
+  }: { silent?: boolean; timeoutMs?: number; force?: boolean; source?: RepoBrief[] } = {}) {
+    const all = source ?? repos;
+    const targets = force ? all : all.filter((r) => autoFetchDue(r.path));
     setFetchingAll(true);
     const results = await mapWithConcurrency(
-      repos,
+      targets,
       FETCH_ALL_CONCURRENCY,
-      (r) => fetchRepo(r.path, false, timeoutMs),
+      async (r) => {
+        try {
+          const result = await fetchRepo(r.path, false, timeoutMs);
+          noteFetchOutcome(r.path, false);
+          return result;
+        } catch (error) {
+          noteFetchOutcome(r.path, true);
+          throw error;
+        }
+      },
     );
     const failed = results.filter((r) => r.status === 'rejected').length;
-    lastFetchAll.current = Date.now();
+    nextAutoFetch.current = Date.now() + AUTO_FETCH_MS + Math.random() * AUTO_FETCH_JITTER_MS;
     try {
       await refresh().catch(() => undefined);
     } finally {
       setFetchingAll(false);
     }
     if (!silent) {
-      if (failed === 0) toast(tp('{count} repositories fetched', { count: repos.length }), 'success');
-      else toast(tp('{ok} fetched, {failed} failed', { ok: repos.length - failed, failed }), 'error');
+      if (failed === 0) toast(tp('{count} repositories fetched', { count: targets.length }), 'success');
+      else toast(tp('{ok} fetched, {failed} failed', { ok: targets.length - failed, failed }), 'error');
     }
   }
 
@@ -447,7 +479,7 @@ export default function DashboardPage() {
         <button type="button" className="icon-btn" aria-label={t('Refresh status')} disabled={refreshing} onClick={async () => { setRefreshing(true); try { await refresh(); } finally { setRefreshing(false); } }}>
           <IconRefresh width={14} height={14} />
         </button>
-        <button type="button" className="icon-btn" aria-label={t('Fetch all repositories')} disabled={fetchingAll || repos.length === 0} onClick={() => void fetchAll()}>
+        <button type="button" className="icon-btn" aria-label={t('Fetch all repositories')} disabled={fetchingAll || repos.length === 0} onClick={() => void fetchAll({ force: true })}>
           <IconDownload width={14} height={14} />
         </button>
         <button type="button" className="icon-btn" aria-label={t('Add repository…')} onClick={() => window.dispatchEvent(new CustomEvent('git2:add-repo'))}>

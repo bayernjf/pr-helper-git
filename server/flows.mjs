@@ -25,6 +25,31 @@ function databaseUrl() {
     || 'postgres://postgres:localdev@127.0.0.1:54329/pr_helper';
 }
 
+// One client per database URL. The flow routes used to create and tear down a
+// postgres() client for the identity lookup, the generation-rule read and each
+// rule write; a local app pays the connect latency on every board load and
+// every settings save. Keep a small pool instead and let idle_timeout reap
+// sockets when the desktop is unused.
+let sharedSql = null;
+let sharedSqlUrl = '';
+
+function db() {
+  const url = databaseUrl();
+  if (sharedSql && sharedSqlUrl === url) return sharedSql;
+  if (sharedSql && sharedSqlUrl !== url) void sharedSql.end({ timeout: 0 }).catch(() => undefined);
+  sharedSql = postgres(url, { max: 3, prepare: false, connect_timeout: 10, idle_timeout: 60 });
+  sharedSqlUrl = url;
+  return sharedSql;
+}
+
+/** Close the pooled flow client (server shutdown or a database switch). */
+export async function closeFlowDatabase() {
+  const sql = sharedSql;
+  sharedSql = null;
+  sharedSqlUrl = '';
+  if (sql) await sql.end({ timeout: 0 }).catch(() => undefined);
+}
+
 /**
  * Engine identity for the current single-user instance: the one imported
  * pr_helper_users row. Cached until the database URL changes.
@@ -32,28 +57,24 @@ function databaseUrl() {
 export async function flowIdentity() {
   const url = databaseUrl();
   if (cachedIdentity && cachedIdentityUrl === url) return cachedIdentity;
-  const sql = postgres(url, { max: 1, prepare: false, connect_timeout: 10, idle_timeout: 5 });
-  try {
-    const rows = await sql`
-      SELECT github_login, github_user_id, github_installation_id
-      FROM pr_helper_users ORDER BY created_at LIMIT 2`;
-    if (rows.length === 0) {
-      throw new Error('pr_helper_users 为空：先执行迁移导入（scripts/migration/import-supabase-data.mjs）');
-    }
-    if (rows.length > 1) {
-      throw new Error(`pr_helper_users 有 ${rows.length} 行：多人身份桥接尚未配置（P2-8）`);
-    }
-    const row = rows[0];
-    cachedIdentity = {
-      login: row.github_login,
-      githubUserId: row.github_user_id === null ? undefined : Number(row.github_user_id),
-      installationId: row.github_installation_id || undefined,
-    };
-    cachedIdentityUrl = url;
-    return cachedIdentity;
-  } finally {
-    await sql.end({ timeout: 0 }).catch(() => undefined);
+  const sql = db();
+  const rows = await sql`
+    SELECT github_login, github_user_id, github_installation_id
+    FROM pr_helper_users ORDER BY created_at LIMIT 2`;
+  if (rows.length === 0) {
+    throw new Error('pr_helper_users 为空：先执行迁移导入（scripts/migration/import-supabase-data.mjs）');
   }
+  if (rows.length > 1) {
+    throw new Error(`pr_helper_users 有 ${rows.length} 行：多人身份桥接尚未配置（P2-8）`);
+  }
+  const row = rows[0];
+  cachedIdentity = {
+    login: row.github_login,
+    githubUserId: row.github_user_id === null ? undefined : Number(row.github_user_id),
+    installationId: row.github_installation_id || undefined,
+  };
+  cachedIdentityUrl = url;
+  return cachedIdentity;
 }
 
 /**
@@ -61,24 +82,20 @@ export async function flowIdentity() {
  * pr_helper_generation_rules table (content_hash + content).
  */
 async function readGenerationRules(env, identity) {
-  const sql = postgres(databaseUrl(), { max: 1, prepare: false, connect_timeout: 10, idle_timeout: 5 });
-  try {
-    const rows = await sql`
-      SELECT g.name, g.content_hash, g.content, g.created_at
-      FROM pr_helper_generation_rules g
-      JOIN pr_helper_users u ON u.id = g.user_id
-      WHERE u.github_login = ${identity.login}
-      ORDER BY g.created_at DESC`;
-    return rows.map((row) => ({
-      name: row.name || (row.content || '').trimStart().slice(0, 40).replace(/\s+/g, ' ') || row.content_hash.slice(0, 12),
-      contentHash: row.content_hash,
-      content: row.content,
-      createdAt: row.created_at === null ? null : String(row.created_at),
-      label: (row.content || '').trimStart().slice(0, 60).replace(/\s+/g, ' ') || row.content_hash.slice(0, 12),
-    }));
-  } finally {
-    await sql.end({ timeout: 0 }).catch(() => undefined);
-  }
+  const sql = db();
+  const rows = await sql`
+    SELECT g.name, g.content_hash, g.content, g.created_at
+    FROM pr_helper_generation_rules g
+    JOIN pr_helper_users u ON u.id = g.user_id
+    WHERE u.github_login = ${identity.login}
+    ORDER BY g.created_at DESC`;
+  return rows.map((row) => ({
+    name: row.name || (row.content || '').trimStart().slice(0, 40).replace(/\s+/g, ' ') || row.content_hash.slice(0, 12),
+    contentHash: row.content_hash,
+    content: row.content,
+    createdAt: row.created_at === null ? null : String(row.created_at),
+    label: (row.content || '').trimStart().slice(0, 60).replace(/\s+/g, ' ') || row.content_hash.slice(0, 12),
+  }));
 }
 
 /** Test hook: drop the cached identity (e.g. after pointing at another DB). */
@@ -97,6 +114,19 @@ function environment() {
  */
 export async function engineContext() {
   return { identity: await flowIdentity(), env: environment() };
+}
+
+/**
+ * Prime the workflow configuration probe cache before the first board load.
+ * A cold desktop process otherwise pays two GitHub round-trips per tracked
+ * workflow (~2.2s with 35 workflows) inside the inbox request; this runs the
+ * same read off the request path. Failures stay silent because a missing
+ * database or GitHub credential must only degrade to the normal cold path.
+ */
+export async function warmFlowConfiguration() {
+  const { identity, env } = await engineContext();
+  if (!identity.installationId) return;
+  await store.listWorkflowConfigurationWarnings(env, identity);
 }
 
 /**
@@ -390,23 +420,19 @@ export async function handleFlowsRoute(ctx) {
       if (method === 'DELETE' && !contentHash) {
         return { status: 400, json: { error: 'contentHash required' } };
       }
-      const wsql = postgres(databaseUrl(), { max: 1, prepare: false, connect_timeout: 10, idle_timeout: 5 });
-      try {
-        const uidRows = await wsql`SELECT id FROM pr_helper_users WHERE github_login = ${identity.login} LIMIT 1`;
-        const uid = uidRows[0]?.id;
-        if (!uid) return { status: 400, json: { error: 'unknown engine user' } };
-        if (method === 'POST') {
-          await wsql`
-            INSERT INTO pr_helper_generation_rules (user_id, name, content_hash, content)
-            VALUES (${uid}, ${name}, ${contentHash}, ${content})
-            ON CONFLICT (user_id, content_hash) DO UPDATE SET name = ${name}, content = ${content}`;
-          return { status: 200, json: { ok: true, contentHash, name } };
-        }
-        await wsql`DELETE FROM pr_helper_generation_rules WHERE user_id = ${uid} AND content_hash = ${contentHash}`;
-        return { status: 200, json: { ok: true } };
-      } finally {
-        await wsql.end({ timeout: 0 }).catch(() => undefined);
+      const wsql = db();
+      const uidRows = await wsql`SELECT id FROM pr_helper_users WHERE github_login = ${identity.login} LIMIT 1`;
+      const uid = uidRows[0]?.id;
+      if (!uid) return { status: 400, json: { error: 'unknown engine user' } };
+      if (method === 'POST') {
+        await wsql`
+          INSERT INTO pr_helper_generation_rules (user_id, name, content_hash, content)
+          VALUES (${uid}, ${name}, ${contentHash}, ${content})
+          ON CONFLICT (user_id, content_hash) DO UPDATE SET name = ${name}, content = ${content}`;
+        return { status: 200, json: { ok: true, contentHash, name } };
       }
+      await wsql`DELETE FROM pr_helper_generation_rules WHERE user_id = ${uid} AND content_hash = ${contentHash}`;
+      return { status: 200, json: { ok: true } };
     }
 
     if (method !== 'GET') return null;

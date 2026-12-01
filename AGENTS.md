@@ -188,37 +188,34 @@ it never reads or writes `~/.pr-helper-git`.
 
 ## Release checklist
 
-1. `git checkout dev`, `git merge --ff-only origin/main`, clean tree.
-2. `npm version X.Y.Z --no-git-tag-version` (updates `package.json` and lock).
-3. Add a new `## [X.Y.Z] - YYYY-MM-DD` section at the top of `CHANGELOG.md`.
-4. Add a `## Release X.Y.Z` section to `handoff.md` with scope and gates.
-5. Run the full gate, then commit `chore(release): X.Y.Z` and push `dev`
-   (only with explicit push approval).
-6. Open and merge the release PR; confirm `main` and `dev` point at the same
-   merge commit.
-7. Create an **annotated** tag on the release commit, not on the merge commit:
+发布由 `scripts/release.mjs` 收口；手工步骤只在脚本不可用时作为对照。
 
-   ```bash
-   git tag -a vX.Y.Z <release-commit> -m "pr-helper-git vX.Y.Z — <summary>"
-   git push origin vX.Y.Z
-   ```
-
-7b. **Publish the GitHub Release with distribution assets** on that tag:
-   `BUNDLE_NODE=1 npm run desktop:smoke`, then `gh release create vX.Y.Z
-   --title ... --notes ...`, then `gh release upload vX.Y.Z "build/release/
-   PR Helper Git-X.Y.Z-macos.dmg" "...-macos.zip" "build/release/SHA256SUMS"`.
-   The in-app update check reads `releases/latest`, looks for the
-   `PR Helper Git-X.Y.Z-macos.dmg` asset (dot-sanitized by GitHub) and
-   verifies it against SHA256SUMS — a tag without a Release, or a Release
-   without the dmg/zip/sums assets, makes the app report "ahead of the
-   latest release" / "Update check failed: asset is missing" (both missed
-   on 0.3.21, fixed the same day). Verify with `gh release view vX.Y.Z
-   --json assets`.
-
-8. Sync the local `main` first (`git fetch origin main:main`) — the backup
-   bundles **local** refs, and a remote automation merge never moves the
-   local `main`. Then refresh the backup and verify the bundle heads
-   include `main`, `dev`, and the new tag:
+1. 在 `dev` 上工作区干净，`npm run release:prepare -- X.Y.Z` 会
+   `git fetch origin main` + `git merge --ff-only origin/main`、校验
+   `CHANGELOG.md` 的 `## [X.Y.Z] - YYYY-MM-DD` 与 `handoff.md` 的
+   `## Release X.Y.Z`，然后 `npm version X.Y.Z --no-git-tag-version`。
+   段落缺失时脚本在改版本号之前失败，补完段落再重跑。
+2. `npm run release:gate`：lint、typecheck:server、test、build、e2e、
+   `desktop:native-test`、`BUNDLE_NODE=1 desktop:dist`、`BUNDLE_NODE=1
+   desktop:smoke`，并核对 dmg/zip 的 SHA256SUMS。
+3. 提交 `chore(release): X.Y.Z` 并推送 `dev`（仅在有明确推送授权时）；
+   开 release PR，合并到 `main`，确认 `main` 与 `dev` 指向同一个 merge commit。
+4. `npm run release:publish`：从 `origin/main` 找到
+   `chore(release): X.Y.Z` 提交，把 **annotated** tag 打在该提交上（不是
+   merge commit），推送 tag，`gh release create`，上传
+   `build/release/PR Helper Git-X.Y.Z-macos.dmg`、`...-macos.zip` 与
+   `build/release/SHA256SUMS`，最后读取 Release 资产清单确认三件齐全。
+   先用 `--dry-run` 可只打印将执行的 tag/资产动作。
+5. `npm run release:status` 只读核对：包版本、本地/远端 tag、latest
+   Release 及其资产。latest 必须指向 `vX.Y.Z` 且含 dmg/zip/SHA256SUMS。
+   应用内 **Check for Updates…** 读取 `releases/latest`，按
+   `PR Helper Git-X.Y.Z-macos.dmg`（GitHub 会把空格转成点）找资产并用
+   SHA256SUMS 校验；只有 tag 没有 Release，或 Release 缺 dmg/zip/sums，
+   应用会报 "ahead of the latest release" / "Update check failed: asset is
+   missing"（0.3.21 当天漏过资产，v0.3.22/v0.3.23 漏过整个 Release）。
+6. 同步本地 `main`（`git fetch origin main:main`）——备份 bundle 记录的是
+   **本地** refs，远端合并不会移动本地 `main`。再刷新备份并确认 bundle
+   heads 含 `main`、`dev` 和新 tag：
 
    ```bash
    bash /Users/jiangfeng/000mycodes-backups/pr-helper-backup.sh

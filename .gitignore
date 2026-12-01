@@ -8,3 +8,9 @@ coverage/
 .env.*
 .dev-token
 test-results/
+
+# Editors / IDE
+.idea/
+
+# WorkBuddy local state (memory / skills / session)
+.workbuddy/

@@ -2,6 +2,19 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [Semantic Versioning](https://semver.org/lang/zh-CN/)。版本号在 `package.json` 与 `handoff.md` 之间保持同步。
 
+## [0.3.24] - 2026-12-01
+
+### 改进
+- **Flows 冷启动预热**：服务启动后在后台预热 Actions / Environments 探测缓存，桌面端首次打开 Flows 不再为每个流程现付约 2.2 秒的 GitHub 往返；没有数据库或 GitHub 凭据时静默回退到原有冷路径。
+- **Flows 数据库连接复用**：身份查询、生成规则读取和规则写入改为共用一个按数据库 URL 缓存的 postgres 客户端（最多 3 连接、空闲 60 秒回收），不再每个请求建立并销毁连接。
+- **Dashboard fetch 收敛**：自动批量 fetch 对连续失败的仓库按 2 → 4 → 8 … 最长 30 分钟退避；10 分钟轮询加入 0–2 分钟抖动，避免唤醒后整点同时打满远端；远端身份与开放 PR 数的扇出从无上限收到 4 并发（34 个仓库不再同时发 34 个本地 git 和 GitHub 请求）。
+- **发布链路脚本化**：新增 `scripts/release.mjs`（`prepare` / `gate` / `publish` / `status`），把版本 bump、CHANGELOG/handoff 校验、全量 gate、`desktop:dist`、annotated tag 打在 release commit、`gh release create/upload` 与资产清单校验串起来；`status` 只读核对包版本、远端 tag 与 latest Release 的缺口。
+- **CI 收敛**：PR 的新推送取消上一轮旧 run；合并到 `dev` 的重复桌面构建跳过（PR、`main` 推送和直接推 `dev` 仍构建），避免同一提交重复跑 macOS runner；两个 job 增加超时。
+- **死代码清理**：删除未被任何入口引用的 `server/push.mjs`；`web-push` 依赖保留，冻结的 pr-helper 引擎仍在用。
+
+### 发布
+- 补打历史缺口 tag `v0.3.22`、`v0.3.23`（对应 release commit，仅补 tag），并发布 `v0.3.24` 为 latest Release，带 dmg、zip 与 SHA256SUMS。
+
 ## [0.3.23] - 2026-12-01
 
 ### 改进

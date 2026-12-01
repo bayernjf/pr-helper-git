@@ -6,9 +6,16 @@ on:
   pull_request:
     branches: [main, dev]
 
+# A new PR push supersedes the previous run; push runs are left alone so a
+# merge commit never cancels the release-gating build that follows it.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -28,6 +35,15 @@ jobs:
 
   desktop:
     runs-on: macos-latest
+    timeout-minutes: 30
+    # PRs and production pushes build the bundle even though it costs a macOS
+    # runner minute. The merge-to-dev push only duplicates the PR run that
+    # already built the same tree, so skip that one case; direct pushes to dev
+    # and every main push still run it.
+    if: >-
+      github.event_name == 'pull_request' ||
+      github.ref == 'refs/heads/main' ||
+      !startsWith(github.event.head_commit.message || '', 'Merge pull request')
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
