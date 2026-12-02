@@ -71,6 +71,14 @@ every committed file as world-readable.
 - **Flows**：Postgres 照 code-audit 模板插入 `bayernjf/apollo` workflow（dev→main 单 stage，`798c878…` Standard PR 规则，autoCreate ✓ autoMerge ✓，executionMode server，triggerMinCommits 1），并补 workflow_versions v1 + workflow-created 审计；`GET /api/flows/workflows` 实测 34 条含 `bayernjf/apollo`（position 33）。
 - **连带发现**：`credentials.env` 若干密钥字段（含 `DATABASE_URL`）历史脱敏为字面量 `[SENSITIVE]`（mtime Nov 14）；但 Flows 连库走 `PR_HELPER_GIT_DATABASE_URL` / 硬编码 fallback `postgres://postgres:localdev@127.0.0.1:54329/pr_helper`，不受影响。已把 `DATABASE_URL` 恢复为容器真实值（54 字节，未打印），备份在 `credentials.env.bak-*`。其余脱敏密钥（GitHub App private key、webhook secret、VAPID 等）未动，若 PR/CI 相关功能异常需另行恢复。
 
+### 2026-12-01 memory-scape 接入 Dashboard + Flows（owner 指令）
+
+- **背景**：memory-scape 建仓（Tier 3 记忆可视化「忆间」）并推 GitHub public `bayernjf/memory-scape`（默认 main，工作分支 dev）后，按 apollo 同一模式接入 pr-helper-git。
+- **Dashboard**：`~/.pr-helper-git/config.json` repos 加 `/Users/jiangfeng/000mycodes/memory-scape`（34→35，写前已备份为 `config.json.bak-memory-scape-2026-12-01T14-30-29-402Z`）；配置读回 35 条且含该路径。
+- **Flows**：Postgres 照 apollo/code-audit 模板插入 `bayernjf/memory-scape` workflow（`bayernjf/memory-scape-1796135441727-msc01`，position 35，v1；dev→main 单 stage、`798c878…` Standard PR 规则、autoCreate ✓ autoMerge ✓、executionMode server、triggerMinCommits 1），并补 `workflow_versions` v1 + `workflow-created` 审计；库内实测 1 行、审计 success。
+- **UI 复核**：Dashboard 显示 35 repositories，`memory-scape` 行 clean（`dev`，最近提交 `docs(handoff): record public repository publication`）；Flows 显示 36 Active，`memory-scape` 位于 position 36，状态 `waiting for changes`（10:44 PM 更新）。
+- **说明**：本轮同时实现 Dashboard 注册与 Flows 建档，未改动现有 35 条流程；后续 memory-scape 自身文档与待办只在其产品仓维护。
+
 ### 2026-11-29 Flow 全量补齐 + 自动化开关全开（owner 指令）
 
 - **指令**：owner 重申此前口头指示——Flows 把 000mycodes 下缺 Flow 的仓库补上，并把自动创建 PR + 自动合并 PR 的选项勾上（经 AskUserQuestion 确认：全部 19 个新建、现有 14 条一并勾上）。
