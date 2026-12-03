@@ -291,3 +291,9 @@ After changing `desktop/` or `scripts/desktop-build.mjs`, run
 `DESKTOP_BUNDLE_ID` is for distribution builds; do not change the local
 default `local.pr-helper-git` without an explicit user decision, because it
 changes the app container and preferences.
+
+## 全局文档与 Git 规范
+
+- Git 分支、提交、PR：遵循 [`bayjf/docs/GIT-CONVENTION.md`](../bayjf/docs/GIT-CONVENTION.md)。
+- 文档目录、命名、handoff 与归档：遵循 [`bayjf/docs/DOC-CONVENTION.md`](../bayjf/docs/DOC-CONVENTION.md)。
+- 本仓文档入口：[`docs/README.md`](docs/README.md)。

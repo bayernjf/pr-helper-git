@@ -22,6 +22,20 @@ every committed file as world-readable.
 | PH-05 | 前端大文件结构性拆分 | planned | p3 | self | 独立重构批次，不在功能/发布提交里夹带：先拆 `src/i18n.ts` 字典为按命名空间模块并保持对外导出不变，再拆 `FlowEditor` 子组件；每步跑 lint/test/build/e2e，行为保持一致 | 0.3.24 审计：`src/i18n.ts` 1515 行、`FlowEditor.tsx` 1121、`FlowBoard.tsx` 946、`SettingsModal.tsx` 869、`FlowDetail.tsx` 838；`server/workflows-store.mjs` 3633 行为冻结引擎，不纳入拆分 | 2026-12-03 |
 <!-- /tier:todos -->
 
+## 当前状态
+
+本地 Git GUI + PR 控制塔，当前 Release `0.3.24`；待办均为 planned，历史发布记录见下方。
+
+
+## 文档地图
+
+- 文档入口：`docs/README.md`。
+- 待办入口：本文件 `## 待办登记（标准）`。
+
+## 归档惯例
+
+- 最近 5 条变更保留在本文件；更早记录滚入 `docs/handoff-archive-YYYY-MM-DD.md`。
+- 归档文件冻结只读，不再追加新决策。
 
 ## pr-helper 迁移进度（实时段，随会话更新）
 
@@ -132,7 +146,6 @@ every committed file as world-readable.
 - **33 → 32**：删除 `bayernjf/pr-helper` 的遗留 Flow（该仓本地目录已不存在），Flows 与 dashboard 的 32 个仓库一一对应。
 - **验证**：`npm run lint`、`npm run typecheck:server`、`npm test`（1246 passed / 73 files）、`npm run build` 通过；PR #94 CI 全绿并由 `merge-pr` 自动合并（19:24:07Z）。
 - **桌面 app**：`npm run desktop` 重建后替换 `/Applications/PR Helper Git.app`（旧包备份 `/tmp/PR Helper Git.app.bak-20261128-2`），新进程 PID 18164，内嵌 server 55018，产物内已含三个快照 key。
-
 
 
 ### 2026-11-28 全仓纳管：33 个 Flow 全部自动建 PR + 自动合并
