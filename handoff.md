@@ -10,16 +10,16 @@ every committed file as world-readable.
 ## 待办登记（标准）
 
 > 本段是本产品唯一活跃待办入口；详细背景见下方原有章节。
-> 最近同步：2026-12-01
+> 最近同步：2026-12-03
 
 <!-- tier:todos v1 -->
 | id | title | status | priority | owner | next | evidence | updated |
 |---|---|---|---|---|---|---|---|
-| PH-01 | Phase 5 P5-2 动作 2–3 逐项批准 | blocked | p1 | owner | owner 2026-11-28 决定暂缓：现在都不碰，出现问题时再回来按清单逐项审批 | `docs/phase5-p5-2-approval.md` 状态段 | 2026-11-28 |
-| PH-02 | P5-1 判定证据补齐 | closed | p1 | self | 已补齐（通过，间接证据，2026-11-27） | `docs/phase5-p5-2-approval.md` §3 | 2026-11-27 |
-| PH-03 | GitHub Device Flow 实网授权走查 | closed | p1 | self | 实网 ✅（2026-11-28）：owner 启用 2FA 后内置浏览器走通 start→输码→Authorize→poll connected；身份 `bayernjf`（id 41980865）落 config.json `github.oauth`（0600）；installations 发现 1 个安装 | `docs/pr-helper-migration.md` Device Flow 行 | 2026-11-28 |
-| PH-04 | atlas Flow 规则切换到 Standard PR | closed | p1 | self | 规则切到 `798c878…` 后 drain 自动重生成并建 PR #191，gitleaks 修好后 CI 绿，action `4912` 自动合并成功（2026-11-28） | [atlas#191](https://github.com/bayernjf/atlas/pull/191) | 2026-11-28 |
-| PH-05 | 前端大文件结构性拆分 | open | p3 | self | 独立重构批次，不在功能/发布提交里夹带：先拆 `src/i18n.ts` 字典为按命名空间模块并保持对外导出不变，再拆 `FlowEditor` 子组件；每步跑 lint/test/build/e2e，行为保持一致 | 0.3.24 审计：`src/i18n.ts` 1515 行、`FlowEditor.tsx` 1121、`FlowBoard.tsx` 946、`SettingsModal.tsx` 869、`FlowDetail.tsx` 838；`server/workflows-store.mjs` 3633 行为冻结引擎，不纳入拆分 | 2026-12-01 |
+| PH-01 | Phase 5 P5-2 动作 2–3 逐项批准 | planned | p3 | owner | owner 2026-11-28 决定暂缓：现在都不碰，出现问题时再回来按清单逐项审批；不阻塞本地自用 | `docs/phase5-p5-2-approval.md` 状态段 | 2026-12-03 |
+| PH-02 | P5-1 判定证据补齐 | done | p1 | self | 已补齐（通过，间接证据，2026-11-27） | `docs/phase5-p5-2-approval.md` §3 | 2026-12-03 |
+| PH-03 | GitHub Device Flow 实网授权走查 | done | p1 | self | 实网 ✅（2026-11-28）：owner 启用 2FA 后内置浏览器走通 start→输码→Authorize→poll connected；身份 `bayernjf`（id 41980865）落 config.json `github.oauth`（0600）；installations 发现 1 个安装 | `docs/pr-helper-migration.md` Device Flow 行 | 2026-12-03 |
+| PH-04 | atlas Flow 规则切换到 Standard PR | done | p1 | self | 规则切到 `798c878…` 后 drain 自动重生成并建 PR #191，gitleaks 修好后 CI 绿，action `4912` 自动合并成功（2026-11-28） | [atlas#191](https://github.com/bayernjf/atlas/pull/191) | 2026-12-03 |
+| PH-05 | 前端大文件结构性拆分 | planned | p3 | self | 独立重构批次，不在功能/发布提交里夹带：先拆 `src/i18n.ts` 字典为按命名空间模块并保持对外导出不变，再拆 `FlowEditor` 子组件；每步跑 lint/test/build/e2e，行为保持一致 | 0.3.24 审计：`src/i18n.ts` 1515 行、`FlowEditor.tsx` 1121、`FlowBoard.tsx` 946、`SettingsModal.tsx` 869、`FlowDetail.tsx` 838；`server/workflows-store.mjs` 3633 行为冻结引擎，不纳入拆分 | 2026-12-03 |
 <!-- /tier:todos -->
 
 
