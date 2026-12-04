@@ -43,6 +43,13 @@ every committed file as world-readable.
 > [`docs/pr-helper-migration.md`](docs/pr-helper-migration.md) — 本段只记**实时进度**。
 > 每个迁移会话收尾必须更新本段（这是会话协议的一部分，见该文档 §0 规则 5-6）。
 
+### 2026-12-04 commerce 迁移后同步 Dashboard + Flows
+
+- 背景：commerce-os + ops-console 物理迁入 growth-os 并改名 commerce（本地目录 commerce-os / ops-console / growth-os / growth-agent 已删，新增 commerce）；agent-ops 已改名 apollo。
+- Dashboard：`~/.pr-helper-git/config.json` repos 35 → 31——删 agent-ops / commerce-os / growth-agent / growth-os / ops-console，加 commerce（备份 `config.json.bak-commerce-merge-2026-12-04`）。
+- Flows：经隔离实例（`PR_HELPER_GIT_DEV=1` + dev-token，共享 Postgres）通过 `PUT /api/flows/workflows` 归档 agent-ops / commerce-os / ops-console / growth-os / pr-helper（GitHub 均已 archived），新建 `bayernjf/commerce` flow（dev→main 单 stage、Standard PR 规则 `798c878…`、autoCreate ✓ autoMerge ✓、executionMode server、triggerMinCommits 1，照 growth-os 模板）。growth-agent flow 此前已归档。
+- 验证：活跃 flow 31 条与 000mycodes 31 个仓库 1:1 对齐（flow 有目录无 = ∅、目录有 flow 无 = ∅）。
+
 ### 2026-12-01 响应慢与 Push 无反馈修复
 
 - 实测：桌面服务接口本身不慢（`/api/repos` 0.3–0.5s，`status/log/refs` 均 ~20ms）；Flows 的 `/api/flows/inbox` 要 1.2–3.7s，根因是 `listWorkflowConfigurationWarnings` 每次加载都对每个流程探测 Actions / Environments，35 个流程约 70 次 GitHub 调用。Push 实测 SSH 往返 ~3.9s，而 UI 只把按钮变灰，看起来像没反应。
