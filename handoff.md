@@ -43,6 +43,15 @@ every committed file as world-readable.
 > [`docs/pr-helper-migration.md`](docs/pr-helper-migration.md) — 本段只记**实时进度**。
 > 每个迁移会话收尾必须更新本段（这是会话协议的一部分，见该文档 §0 规则 5-6）。
 
+### 2026-12-04 code-audit 改名后同步 Dashboard + Flows
+
+- 背景：Tier 0 审计门禁 `code-audit` 改名 `themis`（GitHub `bayernjf/code-audit` → `bayernjf/themis`，旧名重定向；本地目录 `~/000mycodes/themis`）。
+- Dashboard：`~/.pr-helper-git/config.json` repos 31 → 30——`code-audit` 路径替换为 `themis`，移除已删除的 `observability`（已并入 argus，本地目录不存在；备份 `config.json.bak-themis-rename-2026-12-04`）。
+- Flows：`pr_helper_workflows` 中 `bayernjf/code-audit-1795883280264-4k714` 的 `name`/`repository` 更新为 `bayernjf/themis`（id 保持为稳定不透明主键，不做重写，避免跨 9 张引用表的级联改动；历史 automation/audit 行保留原值作为历史记录）。
+- Flows 归档：`bayernjf/observability-1795883315571-i2q0d` 经隔离实例（`PR_HELPER_GIT_DEV=1`、`PR_HELPER_GIT_AUTOMATION=0` + dev-token，共享 Postgres，端口 4790，用完即停）通过 `PUT /api/flows/workflows` 置 `archived=true`（version 1 → 2），消除「目录已删、GitHub 已 archived、flow 仍 active」的悬空项。
+- 验证：库内 `pr_helper_workflows` 30 条 active / 7 条 archived，与 000mycodes 30 个仓库 1:1；桌面端 Dashboard 实测 30 repositories 含 `themis`、无 `code-audit`/`observability`；Flows 看板刷新后 `bayernjf/themis` 在 position 14，observability 移出活跃列表。备份见 `~/000mycodes-backups/themis-flow-rename-2026-12-04/`。
+- 已知遗留（非本次引入）：Flows 顶部 `last reconcile: failure` 来自 2026-12-04 05:00 UTC 的一次 manual 校准，原因是桌面实例缺 GitHub App 配置（`GITHUB_APP_ID`），与改名/归档无关。
+
 ### 2026-12-04 commerce 迁移后同步 Dashboard + Flows
 
 - 背景：commerce-os + ops-console 物理迁入 growth-os 并改名 commerce（本地目录 commerce-os / ops-console / growth-os / growth-agent 已删，新增 commerce）；agent-ops 已改名 apollo。
