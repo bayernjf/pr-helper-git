@@ -27,6 +27,31 @@ every committed file as world-readable.
 
 本地 Git GUI + PR 控制塔，当前 Release `0.3.24`；待办均为 planned，历史发布记录见下方。
 
+## 2026-12-09 — Agent CLI / MCP 与手机访问入口
+
+- 服务端实例 token 持久化到 `~/.repogy/instance-token`（0600），启动时写
+  `~/.repogy/runtime.json`（0600）记录端口、绑定地址、token、LAN 地址与 PID；
+  CLI/MCP 通过它发现当前桌面端，不再依赖解析 stdout。
+- 新增 `bin/repogy.mjs`：`health`、`repos`、`status`、`log`、`diff`、`flows`、
+  `phone`，全部支持 `--json`；只读命令复用现有 HTTP API。
+- 新增 `mcp/repogy-mcp.mjs`：手写 MCP stdio JSON-RPC，暴露 6 个只读工具；
+  未加入 commit/push/merge/rollback，写操作仍留在 Web UI 的确认流程。
+- 桌面端新增 File → Phone Access：`Allow on Local Network` 持久化开关，重启后
+  以 `REPOGY_HOST=0.0.0.0` 启动；`Copy Phone Link` 复制 `/m?token=…`。默认仍
+  是回环绑定。
+- `repogy phone` 提供 LAN 反向代理，可在不改变桌面端监听的情况下让手机访问
+  只读 `/m`；仅限可信局域网/Tailscale。
+- 新增测试：`server/runtime.test.mjs`、`server/client-api.test.mjs`、
+  `bin/repogy.test.mjs`、`mcp/repogy-mcp.test.mjs`；`vite.config.ts` 测试范围
+  扩展到 `bin/` 与 `mcp/`；`tsconfig.server.json` 同步覆盖 CLI/MCP。
+- 验证：`lint` 通过；`typecheck:server`（server + bin + mcp）通过；`npm test`
+  **1271 tests / 80 files** 全绿；`build` 通过；`e2e` **162/162**；
+  `desktop:native-test`、`desktop`、`desktop:smoke` 全绿。
+- 实际安装验证：`/Applications/Repogy.app` 已替换为新构建；重启后
+  `~/.repogy/instance-token` 保持不变；Phone Access 开启时监听 `*:61026`，
+  局域网 `/m` 返回 302、`/api/health` 正常；随后恢复默认回环绑定。
+  CLI 与 MCP 已对真实桌面端验证。
+
 ## 2026-12-08 — Repogy 重命名
 
 - 产品显示名改为 **Repogy**，包名与 slug 改为 `repogy`；GitHub 远端改为

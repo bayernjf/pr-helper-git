@@ -440,6 +440,40 @@ application never pushes it for you.
   execute mode enqueues real engine actions, and production rollback always
   escalates to the operator.
 
+### Agent CLI and MCP
+
+Repogy now has two thin local surfaces for other agents, both backed by the
+same HTTP API and auth as the web UI:
+
+```bash
+npm run cli -- repos --json
+npm run cli -- status repogy --json
+npm run cli -- log repogy --limit 10
+npm run cli -- diff src/App.tsx repogy
+npm run cli -- flows --json
+```
+
+After `npm link` (or when the package is installed), the command is plain
+`repogy`. It discovers the current desktop port/token from
+`~/.repogy/runtime.json`; `--url` and `--token` override discovery. Every
+command supports `--json`; failures use a non-zero exit code.
+
+The MCP adapter is a stdio server:
+
+```bash
+npm run mcp
+```
+
+It exposes read-only tools: `repogy_health`, `repogy_repos`, `repogy_status`,
+`repogy_log`, `repogy_diff` and `repogy_flows`. Tool calls return the same JSON
+as the CLI. There are deliberately no commit, push, merge or rollback tools in
+this first cut: write actions still require the web UI's confirmation flow.
+
+The CLI and MCP adapter never contain Git/GitHub business logic. They call the
+local server, so permissions, audit entries and Git argv validation stay in one
+place. Both are local-only by default; do not expose the server port directly
+to the internet.
+
 ### Phone view (`/m`)
 
 Opening `/m` (or any URL with `?mobile=1`) renders a read-only, single-column
@@ -453,12 +487,24 @@ There is no staging, commit, push or rebase control in this view.
 
 `/m?repo=<path>&commit=<sha>` deep-links straight to one commit of one repository.
 
-The server binds `127.0.0.1` by default. For phone access set
-`REPOGY_HOST=0.0.0.0` (or a specific LAN/Tailscale address; the legacy
-`GIT2_HOST` is still accepted) and restart, or keep
-the default and use an SSH port forward. Only do this on a private network
-(Tailscale/ZeroTier/WireGuard); never forward the port from a router or expose
-it publicly. The one-time token in the URL is still the only credential.
+The server binds `127.0.0.1` by default. In the desktop app, enable
+**File → Phone Access → Allow on Local Network**, quit and reopen Repogy, then
+use **File → Phone Access → Copy Phone Link**. The link contains the instance
+token and opens the read-only `/m` view from a phone on the same trusted LAN.
+
+For a headless server set `REPOGY_HOST=0.0.0.0` (or a specific LAN/Tailscale
+address; the legacy `GIT2_HOST` is still accepted) and restart, or keep the
+default and use an SSH port forward. `repogy phone` starts a local reverse
+proxy without changing the desktop bind:
+
+```bash
+repogy phone --port 61100
+```
+
+Only do any of this on a private network (Tailscale/ZeroTier/WireGuard); never
+forward the port from a router or expose it publicly. The instance token is
+persisted in `~/.repogy/instance-token` (0600), so phone links survive a
+restart; share the link only with your own devices.
 
 ### Deliberately out of scope
 
@@ -575,6 +621,10 @@ Double-click the app (or run `open "build/Repogy.app"`). The shell:
   asset names are matched with GitHub's space-to-dot sanitization;
 - **File > Open Repository…** opens a native folder panel and pre-fills the
   existing add-repository dialog; no second registration path is introduced;
+- **File > Phone Access** is an explicit opt-in: *Allow on Local Network*
+  binds the bundled server to `0.0.0.0` after the app is reopened, and *Copy
+  Phone Link* puts the read-only `/m?token=…` URL on the pasteboard. The
+  toggle is stored in the app's preferences; loopback remains the default;
 - handles web downloads (for example the team config export) into
   `~/Downloads`, avoids overwriting an existing file, and reveals the result
   in Finder;
@@ -644,9 +694,13 @@ setup, notarization, verification and publishing steps.
   non-loopback bind is refused unless
   `REPOGY_ALLOW_INSECURE_DEV_HOST=1` (legacy
   `GIT2_ALLOW_INSECURE_DEV_HOST`) is set, because the dev token is fixed.
-  In production it generates a random
-  per-process token that is exchanged for an HttpOnly, SameSite=Strict cookie.
-  That token is the owner (admin) identity. Member tokens are random 192-bit
+  In production it uses a random instance token persisted in
+  `~/.repogy/instance-token` (0600) and exchanged for an HttpOnly,
+  SameSite=Strict cookie. The token is reused across restarts so phone links
+  and CLI callers remain valid. That token is the owner (admin) identity.
+  `~/.repogy/runtime.json` (0600) records the current port, bind host and
+  token for local CLI/MCP discovery; it never leaves the machine and is
+  rewritten on every start. Member tokens are random 192-bit
   values stored only as SHA-256 hashes in `config.json`; they are accepted
   through the same `?token=` bootstrap URL and can be revoked from the Team
   panel without restarting the server.
@@ -686,6 +740,10 @@ setup, notarization, verification and publishing steps.
   rollback always escalates to the operator.
   `REPOGY_A2A_ALLOW_INSECURE_ANONYMOUS=1` is honoured only on a
   loopback bind. Task storage is in memory (30 min TTL).
+- The CLI and MCP adapter are read-only in this release. They authenticate
+  with the same instance token, discover it from `runtime.json`, and call the
+  normal HTTP API; they do not bypass Git validation, audit, or member
+  permissions. Do not run `repogy phone` on an untrusted network.
 - The AI key lives in `~/.repogy/config.json` on the server and is
   never echoed back: the config endpoint returns only `hasKey`, so a compromised
   browser session cannot read the credential. The base URL must be a valid
@@ -706,6 +764,7 @@ setup, notarization, verification and publishing steps.
 | Client | React 19 + TypeScript, Vite build, plain CSS |
 | Server | Node.js built-in `http` plus the `postgres` and `web-push` npm packages (bundled into the desktop app) |
 | Desktop | Swift `WKWebView` shell (`desktop/main.swift`), icon rendered by `desktop/make-icon.swift`, bundled by `scripts/desktop-build.mjs` |
+| Agent surfaces | `bin/repogy.mjs` CLI and `mcp/repogy-mcp.mjs` stdio MCP adapter, both over the local HTTP API |
 | Git | `execFile('git', argv)` with parsers for porcelain v2, log, refs and blame |
 | GitHub | REST allowlist proxy plus GraphQL merge/ready endpoints |
 
@@ -716,6 +775,8 @@ server/
   ai.mjs             AI config, prompt builders and OpenAI-compatible completion
   identity.mjs       owner/member tokens, hashed member store, team config
   security.mjs       path validation, ref validation, token checks
+  runtime.mjs        persisted instance token + runtime discovery file
+  client-api.mjs     shared local API client for CLI/MCP
   git.mjs            git runner and pure output parsers
   store.mjs          registry persistence and audit log
   watcher.mjs        recursive file watcher and SSE broadcast hub
@@ -745,6 +806,8 @@ src/
   hooks/             resize, escape, focus-trap and keyboard interaction hooks
   lib/               graph layout, formatting, file tree, diff, review, fuzzy (pure)
 scripts/dev.mjs      parallel Vite + API launcher
+bin/repogy.mjs       local CLI and phone bridge
+mcp/repogy-mcp.mjs   read-only MCP stdio adapter
 scripts/desktop-build.mjs  Vite build + Swift compile into a macOS .app bundle
 scripts/desktop-dist.mjs  optional zip/dmg + signing/notarization pipeline
 desktop/main.swift   native WKWebView window and Node process supervision
@@ -755,14 +818,14 @@ desktop/make-icon.swift  CoreGraphics icon renderer feeding the .icns build
 ## Checks
 
 ```bash
-npm test           # Vitest unit + route-level HTTP tests (1243 tests, 73 files)
+npm test           # Vitest unit + route-level HTTP tests (1271 tests, 80 files)
 npm run lint       # tsc --noEmit
-npm run typecheck:server  # checkJs over server/*.mjs
+npm run typecheck:server  # checkJs over server/, bin/ and mcp/
 npm run build      # production build into dist/
 npm run desktop:native-test # macOS: pure Swift download-path tests (no GUI)
 npm run desktop:smoke      # macOS: verify the assembled app bundle
 npm run desktop:dist      # macOS zip/dmg + SHA256SUMS; signs when configured
-npm run e2e        # E2E: real loopback server + curl assertions (144 checks)
+npm run e2e        # E2E: real loopback server + curl assertions (162 checks)
 ```
 
 `npm run desktop` is macOS-only. Run it after changing `desktop/` or

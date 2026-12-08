@@ -99,7 +99,11 @@ server/                 Node HTTP server and Git/GitHub routes
   github-oauth.mjs      GitHub App Device Flow connection (identity/discovery only)
   github-http.mjs       proxy-aware client for the github.com OAuth endpoints
   a2a.mjs               Agent Card + JSON-RPC task surface (opt-in, fail-closed)
+  runtime.mjs           persisted instance token + runtime discovery file
+  client-api.mjs        shared local API client for CLI/MCP
   workflows-store.mjs   bundled pr-helper automation engine (frozen source transform)
+bin/repogy.mjs          local CLI (read-only commands + phone bridge)
+mcp/repogy-mcp.mjs      read-only MCP stdio adapter
 e2e/run.sh              curl-driven E2E against a throwaway server
 scripts/                dev launcher, desktop build, migration tooling
 launchd/                persistent LaunchAgent install/uninstall (P2-9)
@@ -117,6 +121,8 @@ CHANGELOG.md            user-visible changes per release
 npm ci                    # reproducible install (Node 22, see .nvmrc)
 npm run dev               # Vite :5173 + API :4789
 npm start                 # production-style single-port server
+npm run cli -- repos --json  # local CLI (also health/status/log/diff/flows/phone)
+npm run mcp               # read-only MCP stdio adapter
 
 npm run lint              # tsc --noEmit
 npm run typecheck:server  # checkJs over server/*.mjs
@@ -238,7 +244,7 @@ it never reads or writes `~/.repogy`.
 
 As of 0.3.24 + Repogy rename (2026-12-08):
 
-- unit/route tests: **1259 tests / 76 files** (includes the migrated pr-helper
+- unit/route tests: **1271 tests / 80 files** (includes the migrated pr-helper
   engine test nets: 434 store invariants in `server/workflows-store.test.ts, server/ci-health.test.mjs`,
   workflow-rows / github-api / ai-credentials suites in `server/`, 143
   automation domain tests plus 13 flow-board semantics tests and 3 editor
