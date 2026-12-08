@@ -8,6 +8,7 @@
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   ClientError,
@@ -287,7 +288,8 @@ async function main(argv) {
   throw new ClientError(`unknown command: ${command}\n\n${usage()}`, 2);
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const isMain = process.argv[1]
+  && realpathSync(path.resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url));
 if (isMain) {
   main(process.argv.slice(2))
     .then((code) => { process.exitCode = code; })
