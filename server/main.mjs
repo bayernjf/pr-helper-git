@@ -8,8 +8,8 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 
-import { randomToken } from './security.mjs';
 import { runAsActor } from './actor.mjs';
+import { clearRuntime, loadOrCreateInstanceToken, writeRuntime } from './runtime.mjs';
 import { parseCredentialEnv } from './credentials-env.mjs';
 import { resolveToken } from './identity.mjs';
 import { handleGitRoute } from './routes-git.mjs';
@@ -69,7 +69,7 @@ if (isDev && !LOOPBACK_HOSTS.has(String(HOST).toLowerCase())
   console.error('Use a random production token, or set REPOGY_ALLOW_INSECURE_DEV_HOST=1 if you really intend this.');
   process.exit(1);
 }
-const TOKEN = isDev ? 'dev-token' : randomToken();
+const TOKEN = isDev ? 'dev-token' : await loadOrCreateInstanceToken();
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -425,6 +425,11 @@ server.listen(PORT, HOST, async () => {
   // minutes; a freshly started desktop otherwise pays ~2s of GitHub round-trips
   // on its first inbox load. Prime that cache in the background.
   void warmFlowConfiguration().catch(() => undefined);
+  try {
+    await writeRuntime({ port: bound, host: HOST, token: TOKEN, desktop: isDesktop });
+  } catch (err) {
+    console.error('runtime discovery write failed:', err.message);
+  }
   if (isDesktop) {
     // Machine-readable one-line readiness signal for a desktop shell so it
     // can learn the ephemeral port and token without parsing prose.
@@ -442,6 +447,7 @@ server.listen(PORT, HOST, async () => {
 
 function shutdown() {
   stopAllWatching();
+  void clearRuntime().catch(() => {});
   // Tear down keep-alive and SSE sockets immediately so shutdown does not
   // wait for long-lived clients (for example the desktop WKWebView) to close.
   if (typeof server.closeAllConnections === 'function') {
