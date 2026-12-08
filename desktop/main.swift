@@ -22,6 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     private var outputBuffer = Data()
     private let bufferQueue = DispatchQueue(label: "local.repogy.stdout")
     private var checkUpdatesItem: NSMenuItem?
+    private let phoneAccessDefaultsKey = "phoneAccessEnabled"
     private lazy var updateManager: UpdateManager = {
         let manager = UpdateManager()
         manager.onMenuStateChange = { [weak self] state in
@@ -138,6 +139,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         // Legacy aliases for older bundled servers; the current server accepts both.
         env["PR_HELPER_GIT_DESKTOP"] = "1"
         env["GIT2_DESKTOP"] = "1"
+        // Loopback is the safe default. Phone access is an explicit, persistent
+        // opt-in because the token is the only credential on the LAN.
+        if UserDefaults.standard.bool(forKey: phoneAccessDefaultsKey) {
+            env["REPOGY_HOST"] = "0.0.0.0"
+        }
         process.environment = env
 
         let outPipe = Pipe()
@@ -307,6 +313,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             action: #selector(chooseRepository),
             keyEquivalent: "o",
         )
+        fileMenu.addItem(.separator())
+        let phoneMenuItem = NSMenuItem(title: "Phone Access", action: nil, keyEquivalent: "")
+        let phoneMenu = NSMenu(title: "Phone Access")
+        let copyPhoneItem = NSMenuItem(
+            title: "Copy Phone Link",
+            action: #selector(copyPhoneLink),
+            keyEquivalent: "",
+        )
+        copyPhoneItem.target = self
+        phoneMenu.addItem(copyPhoneItem)
+        let allowPhoneItem = NSMenuItem(
+            title: "Allow on Local Network",
+            action: #selector(togglePhoneAccess),
+            keyEquivalent: "",
+        )
+        allowPhoneItem.target = self
+        allowPhoneItem.state = UserDefaults.standard.bool(forKey: phoneAccessDefaultsKey) ? .on : .off
+        phoneMenu.addItem(allowPhoneItem)
+        phoneMenuItem.submenu = phoneMenu
+        fileMenu.addItem(phoneMenuItem)
         fileMenuItem.submenu = fileMenu
 
         let editMenuItem = NSMenuItem()
@@ -709,6 +735,88 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
                 completionHandler: nil
             )
         }
+    }
+
+    // MARK: Phone access
+
+    @objc private func togglePhoneAccess(_ sender: NSMenuItem) {
+        let defaults = UserDefaults.standard
+        let enabled = !defaults.bool(forKey: phoneAccessDefaultsKey)
+        defaults.set(enabled, forKey: phoneAccessDefaultsKey)
+        sender.state = enabled ? .on : .off
+        showInfo(
+            enabled ? "Phone access enabled" : "Phone access disabled",
+            enabled
+                ? "Quit and reopen Repogy to apply. The server will listen on all local interfaces; use this only on a trusted LAN or Tailscale network."
+                : "Quit and reopen Repogy to return to loopback-only access."
+        )
+    }
+
+    @objc private func copyPhoneLink() {
+        guard UserDefaults.standard.bool(forKey: phoneAccessDefaultsKey) else {
+            showInfo(
+                "Phone access is off",
+                "Enable File → Phone Access → Allow on Local Network, quit and reopen Repogy, then copy the link again."
+            )
+            return
+        }
+        guard let port = readyPort, let token = readyToken else {
+            showInfo("Server is not ready", "Wait for the Repogy window to finish loading, then try again.")
+            return
+        }
+        guard let host = primaryLANAddress() else {
+            showInfo("No local address found", "Connect this Mac to Wi-Fi or a private network and try again.")
+            return
+        }
+        let link = "http://\(host):\(port)/m?token=\(token)"
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(link, forType: .string)
+        showInfo(
+            "Phone link copied",
+            "\(link)\n\nThe link contains the instance token; share it only with your own devices. Phone access is read-only."
+        )
+    }
+
+    /// Find the first non-loopback IPv4 address, preferring Wi-Fi (en0).
+    private func primaryLANAddress() -> String? {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/sbin/ifconfig")
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = Pipe()
+        do {
+            try process.run()
+            process.waitUntilExit()
+        } catch {
+            return nil
+        }
+        let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        var currentInterface = ""
+        var candidates: [(String, String)] = []
+        for line in output.split(separator: "\n") {
+            let text = String(line)
+            if !text.hasPrefix("\t") && !text.hasPrefix(" ") {
+                currentInterface = String(text.split(separator: ":").first ?? "")
+            }
+            let fields = text.split(separator: " ", omittingEmptySubsequences: true)
+            if fields.count >= 2, fields[0] == "inet" {
+                let address = String(fields[1])
+                if address != "127.0.0.1" {
+                    candidates.append((currentInterface, address))
+                }
+            }
+        }
+        return candidates.first(where: { $0.0 == "en0" })?.1 ?? candidates.first?.1
+    }
+
+    private func showInfo(_ title: String, _ message: String) {
+        let alert = NSAlert()
+        alert.alertStyle = .informational
+        alert.messageText = title
+        alert.informativeText = message
+        alert.addButton(withTitle: "OK")
+        alert.runModal()
     }
 
     // MARK: Errors
