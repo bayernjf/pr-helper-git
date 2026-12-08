@@ -594,7 +594,7 @@ export default function SettingsModal({ onClose, activeRepo }: { onClose: () => 
                           </span>
                           {!github.configured && (
                             <span className="settings-row-detail">
-                              {t('Set GITHUB_APP_CLIENT_ID in ~/.pr-helper-git/credentials.env, then restart the server.')}
+                              {t('Set GITHUB_APP_CLIENT_ID in ~/.repogy/credentials.env, then restart the server.')}
                             </span>
                           )}
                         </div>
@@ -615,7 +615,7 @@ export default function SettingsModal({ onClose, activeRepo }: { onClose: () => 
                   <div className="settings-card">
                     <div className="settings-row stacked">
                       <div className="settings-hint">
-                        {t("Alternative to the browser storage above: the token is kept in ~/.pr-helper-git/config.json (0700 dir / 0600 files), never returned to this page, and injected into GitHub calls server-side when the browser sends none. Preferred when this machine is shared.")}
+                        {t("Alternative to the browser storage above: the token is kept in ~/.repogy/config.json (0700 dir / 0600 files), never returned to this page, and injected into GitHub calls server-side when the browser sends none. Preferred when this machine is shared.")}
                       </div>
                       <div className="settings-inline">
                         <input
@@ -755,7 +755,7 @@ export default function SettingsModal({ onClose, activeRepo }: { onClose: () => 
 
                 <h3 className="settings-section">{t("AI generation")}</h3>
                 <p className="settings-hint">
-                  {t("Any OpenAI-compatible endpoint. The key is stored server-side in ~/.pr-helper-git/config.json (never returned to this page) and is used to draft commit messages and pull-request descriptions.")}
+                  {t("Any OpenAI-compatible endpoint. The key is stored server-side in ~/.repogy/config.json (never returned to this page) and is used to draft commit messages and pull-request descriptions.")}
                 </p>
                 <div className="settings-card">
                   <div className="settings-row stacked">
@@ -811,7 +811,7 @@ export default function SettingsModal({ onClose, activeRepo }: { onClose: () => 
                 <p className="settings-hint">
                   {a2a?.configured
                     ? t('A2A is enabled for bearer-token clients. Plan mode is the default; execute mode enqueues real automation actions.')
-                    : t('A2A is disabled until you generate a token or set PR_HELPER_GIT_A2A_TOKEN in ~/.pr-helper-git/credentials.env.')}
+                    : t('A2A is disabled until you generate a token or set REPOGY_A2A_TOKEN in ~/.repogy/credentials.env.')}
                 </p>
                 {a2a && (
                   <div className="settings-card">

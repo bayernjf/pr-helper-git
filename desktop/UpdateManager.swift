@@ -12,8 +12,8 @@ import AppKit
 import CommonCrypto
 
 final class UpdateManager: NSObject, NSWindowDelegate {
-    let repo = "bayernjf/pr-helper-git"
-    let appName = "PR Helper Git"
+    let repo = "bayernjf/repogy"
+    let appName = "Repogy"
     let currentVersion: String
     let buildCommit: String
 
@@ -164,7 +164,7 @@ final class UpdateManager: NSObject, NSWindowDelegate {
     ) {
         var request = URLRequest(url: url)
         request.timeoutInterval = 15
-        request.setValue("PR Helper Git/\(currentVersion)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Repogy/\(currentVersion)", forHTTPHeaderField: "User-Agent")
         session.dataTask(with: request) { data, response, error in
             if let error = error {
                 completion(.failure(UpdateError(message: "Could not reach GitHub Releases: \(error.localizedDescription)")))
@@ -232,7 +232,7 @@ final class UpdateManager: NSObject, NSWindowDelegate {
 
     private func downloadAndInstall(_ release: Release, from window: NSWindow) {
         let tmp = FileManager.default.temporaryDirectory
-            .appendingPathComponent("pr-helper-git-update-\(UUID().uuidString)")
+            .appendingPathComponent("repogy-update-\(UUID().uuidString)")
         do {
             try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         } catch {
@@ -711,7 +711,7 @@ final class UpdateManager: NSObject, NSWindowDelegate {
         let script = """
         #!/bin/sh
         set -e
-        while pgrep -x "PR Helper Git" >/dev/null 2>&1; do sleep 0.3; done
+        while pgrep -x "Repogy" >/dev/null 2>&1; do sleep 0.3; done
 
         MOUNT=$(hdiutil attach "\(dmg)" -nobrowse -readonly | awk -F'\\t' '/\\/Volumes\\//{print $NF; exit}')
         if [ -z "$MOUNT" ]; then MOUNT="/Volumes/\(volumeName)"; fi

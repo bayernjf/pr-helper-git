@@ -21,7 +21,8 @@ let cachedIdentity = null;
 let cachedIdentityUrl = '';
 
 function databaseUrl() {
-  return process.env.PR_HELPER_GIT_DATABASE_URL
+  return process.env.REPOGY_DATABASE_URL
+    || process.env.PR_HELPER_GIT_DATABASE_URL
     || 'postgres://postgres:localdev@127.0.0.1:54329/pr_helper';
 }
 
@@ -494,7 +495,7 @@ export async function handleFlowsRoute(ctx) {
     }
 
     // Deployment configuration options (P3-10): actions workflows and GitHub
-    // Environments come from the managed repository, never from pr-helper-git's
+    // Environments come from the managed repository, never from repogy's
     // own deployment surface.
     if (pathname === '/api/flows/deployment-options') {
       const repository = query.get('repository') || '';

@@ -14,10 +14,10 @@
 
 | 项目 | 观测值 |
 |---|---|
-| launchd | `gui/501/local.pr-helper-git.server`，state=running，PID 29727 监听 `127.0.0.1:4789` |
-| 环境变量 | `PR_HELPER_GIT_AUTOMATION=1`、`PR_HELPER_AUTOMATION_SHADOW=0` |
+| launchd | `gui/501/local.repogy.server`，state=running，PID 29727 监听 `127.0.0.1:4789` |
+| 环境变量 | `REPOGY_AUTOMATION=1`、`REPOGY_AUTOMATION_SHADOW=0` |
 | plist 修改时间 | 2026-11-22 01:33:06 CST |
-| 影子日志 | `~/.pr-helper-git/automation-shadow.log` 最后一条 `2026-11-21T17:32:52.037Z`，不再增长 |
+| 影子日志 | `~/.repogy/automation-shadow.log` 最后一条 `2026-11-21T17:32:52.037Z`，不再增长 |
 | 本地动作 | `workflow_automation_actions` 最新 `2026-11-22T16:07:36Z`；24h 内 21 条；7d 318 条 |
 | 云端 webhook | 最新 `2026-11-22T16:57:23Z`；24h 262 条；Vercel 接收端仍活跃 |
 | 云端动作 | 最新 `2026-11-21T17:26:39Z`；24h 窗口内仅 2 条（窗口边界附近），未见新执行 |
@@ -57,30 +57,30 @@
 **执行（owner）：**
 
 ```bash
-cd /Users/jiangfeng/000mycodes/pr-helper-git
-cp "$HOME/Library/LaunchAgents/local.pr-helper-git.server.plist" \
-   "/Users/jiangfeng/000mycodes-backups/pr-helper-git/launchd-plist-pre-p5-2.plist"
+cd /Users/jiangfeng/000mycodes/repogy
+cp "$HOME/Library/LaunchAgents/local.repogy.server.plist" \
+   "/Users/jiangfeng/000mycodes-backups/repogy/launchd-plist-pre-p5-2.plist"
 
 bash launchd/uninstall.sh
 lsof -nP -iTCP:4789 -sTCP:LISTEN    # 期望无输出
 
-PR_HELPER_GIT_AUTOMATION=1 PR_HELPER_AUTOMATION_SHADOW=0 bash launchd/install.sh
-plutil -p "$HOME/Library/LaunchAgents/local.pr-helper-git.server.plist" \
-  | rg 'PR_HELPER_GIT_AUTOMATION|PR_HELPER_AUTOMATION_SHADOW'
+REPOGY_AUTOMATION=1 REPOGY_AUTOMATION_SHADOW=0 bash launchd/install.sh
+plutil -p "$HOME/Library/LaunchAgents/local.repogy.server.plist" \
+  | rg 'REPOGY_AUTOMATION|REPOGY_AUTOMATION_SHADOW'
 ```
 
 **验证：**
 
 - launchd 输出 `automation=1, shadow=0`。
-- `~/Library/Logs/pr-helper-git/server.err.log` 出现 `[automation] schedulers started`，且**不再**带 `— SHADOW MODE`。
-- `~/.pr-helper-git/automation-shadow.log` 不再增长；新的 drain/reconcile 走执行入口。
+- `~/Library/Logs/repogy/server.err.log` 出现 `[automation] schedulers started`，且**不再**带 `— SHADOW MODE`。
+- `~/.repogy/automation-shadow.log` 不再增长；新的 drain/reconcile 走执行入口。
 - 首轮 drain 后队列没有卡死；无重复执行或异常回退。
 
 **回滚：**
 
 ```bash
 bash launchd/uninstall.sh
-PR_HELPER_GIT_AUTOMATION=1 PR_HELPER_AUTOMATION_SHADOW=1 bash launchd/install.sh
+REPOGY_AUTOMATION=1 REPOGY_AUTOMATION_SHADOW=1 bash launchd/install.sh
 ```
 
 或直接恢复 `launchd-plist-pre-p5-2.plist` 后重新 bootstrap。
@@ -155,7 +155,7 @@ PR_HELPER_GIT_AUTOMATION=1 PR_HELPER_AUTOMATION_SHADOW=1 bash launchd/install.sh
 
 ### 3.0 影子期逐日明细（事后补齐，2026-11-27）
 
-数据来源：云端 Supabase（readonly role）影子期 `workflow_automation_actions` 逐日计数 + 本地影子日志 `~/.pr-helper-git/automation-shadow.log`（7373 行，drain 5271 + reconcile 2102）。
+数据来源：云端 Supabase（readonly role）影子期 `workflow_automation_actions` 逐日计数 + 本地影子日志 `~/.repogy/automation-shadow.log`（旧路径 `~/.pr-helper-git`；7373 行，drain 5271 + reconcile 2102）。
 
 | UTC 日期 | 云端 action | 影子日志 max_queued | max_running | max_paused |
 |---|---|---|---|---|

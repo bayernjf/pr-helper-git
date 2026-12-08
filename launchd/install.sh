@@ -1,39 +1,46 @@
 #!/usr/bin/env bash
-# Install the pr-helper-git launchd LaunchAgent (P2-9, D-008): a persistent
+# Install the repogy launchd LaunchAgent (P2-9, D-008): a persistent
 # headless server that survives crashes (KeepAlive) and restarts at login
 # (RunAtLoad), with the automation engine schedulers enabled.
 #
 #   bash launchd/install.sh            # install + start
-#   PR_HELPER_GIT_AUTOMATION=0 bash launchd/install.sh   # install without the engine
+#   REPOGY_AUTOMATION=0 bash launchd/install.sh   # install without the engine
 #
 # The agent binds 127.0.0.1:4789 — the canonical product port. Stop it
 # (`bash launchd/uninstall.sh`) before running `npm run dev`, which wants the
-# same port, or pass PR_HELPER_GIT_AGENT_PORT to pick another one.
+# same port, or pass REPOGY_AGENT_PORT to pick another one.
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
 REPO="$(pwd)"
 
-NODE_BIN="${PR_HELPER_GIT_NODE:-$(command -v node)}"
+NODE_BIN="${REPOGY_NODE:-${PR_HELPER_GIT_NODE:-$(command -v node)}}"
 if [ -z "$NODE_BIN" ]; then
-  echo "install.sh: no node binary found (set PR_HELPER_GIT_NODE=/path/to/node)" >&2
+  echo "install.sh: no node binary found (set REPOGY_NODE=/path/to/node)" >&2
   exit 1
 fi
 
-LABEL="local.pr-helper-git.server"
-PORT="${PR_HELPER_GIT_AGENT_PORT:-4789}"
-LOG_DIR="$HOME/Library/Logs/pr-helper-git"
+LABEL="local.repogy.server"
+LEGACY_LABEL="local.pr-helper-git.server"
+# Remove the launch agent left by the pre-rename product so it cannot
+# restart the old server at login on the same port.
+if [ -f "$HOME/Library/LaunchAgents/${LEGACY_LABEL}.plist" ]; then
+  launchctl bootout "gui/$(id -u)/${LEGACY_LABEL}" 2>/dev/null || true
+  rm -f "$HOME/Library/LaunchAgents/${LEGACY_LABEL}.plist"
+fi
+PORT="${REPOGY_AGENT_PORT:-${PR_HELPER_GIT_AGENT_PORT:-4789}}"
+LOG_DIR="$HOME/Library/Logs/repogy"
 PLIST="$HOME/Library/LaunchAgents/${LABEL}.plist"
-AUTOMATION="${PR_HELPER_GIT_AUTOMATION:-1}"
-# Shadow period (P5-1): set PR_HELPER_AUTOMATION_SHADOW=1 so the engine only
+AUTOMATION="${REPOGY_AUTOMATION:-${PR_HELPER_GIT_AUTOMATION:-1}}"
+# Shadow period (P5-1): set REPOGY_AUTOMATION_SHADOW=1 so the engine only
 # observes and logs — the cloud pr-helper stays the executor until switch day.
-SHADOW="${PR_HELPER_AUTOMATION_SHADOW:-0}"
+SHADOW="${REPOGY_AUTOMATION_SHADOW:-${PR_HELPER_AUTOMATION_SHADOW:-0}}"
 
 mkdir -p "$LOG_DIR" "$HOME/Library/LaunchAgents"
 
 if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
   echo "install.sh: port $PORT already in use (dev server? another instance?)." >&2
-  echo "Stop it first, or set PR_HELPER_GIT_AGENT_PORT=<other>." >&2
+  echo "Stop it first, or set REPOGY_AGENT_PORT=<other>." >&2
   exit 1
 fi
 
@@ -56,8 +63,8 @@ cat > "$PLIST" <<EOF
   <key>ProcessType</key><string>Background</string>
   <key>EnvironmentVariables</key>
   <dict>
-    <key>PR_HELPER_GIT_AUTOMATION</key><string>${AUTOMATION}</string>
-    <key>PR_HELPER_AUTOMATION_SHADOW</key><string>${SHADOW}</string>
+    <key>REPOGY_AUTOMATION</key><string>${AUTOMATION}</string>
+    <key>REPOGY_AUTOMATION_SHADOW</key><string>${SHADOW}</string>
   </dict>
   <key>StandardOutPath</key><string>${LOG_DIR}/server.out.log</string>
   <key>StandardErrorPath</key><string>${LOG_DIR}/server.err.log</string>

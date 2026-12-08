@@ -207,7 +207,7 @@ describe('stored workflow validation', () => {
     expect(workflowConfigurationWarnings(workflow, { actionsAvailable: false, workflows: [], environmentsAvailable: false, environments: [] }).map(warning => warning.code)).toEqual(['actions-unavailable']);
   });
 
-  it('expects the bundled rollback workflow only for PR Helper production deployments', () => {
+  it('expects the bundled rollback workflow only for Repogy production deployments', () => {
     const workflow = { id: 'flow-1', name: 'Release', repository: 'bayernjf/pr-helper', stages: [{ source: 'dev', target: 'main' }], deployments: [
       { target: 'main', provider: 'vercel' as const, workflowName: 'Deploy frontend to Vercel', environment: 'production' as const, githubEnvironment: 'production-vercel' },
       { target: 'main', provider: 'cloudflare' as const, workflowName: 'Deploy frontend to Cloudflare Pages', environment: 'production' as const, githubEnvironment: 'production-cloudflare-pages' },

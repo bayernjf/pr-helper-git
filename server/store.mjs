@@ -1,7 +1,9 @@
 // Persistent local state: registered repository list and the audit trail.
-// Nothing leaves this machine; the config lives under ~/.pr-helper-git.
-// Migration: 2026-11-12 renamed from ~/.pr-helper-git2; first boot renames the
-// old directory if the new one does not yet exist. PR_HELPER_HOME override wins.
+// Nothing leaves this machine; the config lives under ~/.repogy.
+// Migration: 2026-12-08 renamed from ~/.pr-helper-git (which itself was
+// renamed from ~/.pr-helper-git2 on 2026-11-12). First boot renames the newest
+// legacy directory if the target does not exist. REPOGY_HOME / PR_HELPER_HOME
+// overrides win.
 import fsp from 'node:fs/promises';
 import { createReadStream, existsSync, renameSync } from 'node:fs';
 import path from 'node:path';
@@ -9,30 +11,43 @@ import os from 'node:os';
 import readline from 'node:readline';
 import { currentActor } from './actor.mjs';
 
-const LEGACY_DIRNAME = '.pr-helper-git2';
-const CURRENT_DIRNAME = '.pr-helper-git';
+const LEGACY_DIRNAMES = ['.pr-helper-git', '.pr-helper-git2'];
+const CURRENT_DIRNAME = '.repogy';
 
 let corruptConfig = false;
+let fallbackDir = null;
+
+function homeOverride() {
+  return process.env.REPOGY_HOME || process.env.PR_HELPER_HOME;
+}
 
 function resolveConfigDir() {
-  if (process.env.PR_HELPER_HOME) return path.resolve(process.env.PR_HELPER_HOME);
-  return path.join(os.homedir(), CURRENT_DIRNAME);
+  const override = homeOverride();
+  if (override) return path.resolve(override);
+  return fallbackDir || path.join(os.homedir(), CURRENT_DIRNAME);
 }
 
 // One-shot synchronous migration on module load: rename legacy -> current.
 // Synchronous so CONFIG_DIR stays a stable top-level constant and all existing
-// call sites keep working unchanged. Tests / PR_HELPER_HOME override skip this.
+// call sites keep working unchanged. Tests / REPOGY_HOME override skip this.
 function migrateLegacyDir() {
-  if (process.env.PR_HELPER_HOME) return;
+  if (homeOverride()) return;
   const target = path.join(os.homedir(), CURRENT_DIRNAME);
-  const legacy = path.join(os.homedir(), LEGACY_DIRNAME);
   if (existsSync(target)) return;
-  if (!existsSync(legacy)) return;
-  try {
-    renameSync(legacy, target);
-    console.info(`[store] migrated ${LEGACY_DIRNAME} -> ${CURRENT_DIRNAME}`);
-  } catch (err) {
-    console.warn(`[store] migration ${LEGACY_DIRNAME} -> ${CURRENT_DIRNAME} failed:`, err.message);
+  for (const legacyName of LEGACY_DIRNAMES) {
+    const legacy = path.join(os.homedir(), legacyName);
+    if (!existsSync(legacy)) continue;
+    try {
+      renameSync(legacy, target);
+      console.info(`[store] migrated ${legacyName} -> ${CURRENT_DIRNAME}`);
+      return;
+    } catch (err) {
+      // Do not start with an empty target when the legacy data could not be
+      // moved: keep reading the legacy directory instead.
+      fallbackDir = legacy;
+      console.warn(`[store] migration ${legacyName} -> ${CURRENT_DIRNAME} failed:`, err.message);
+      return;
+    }
   }
 }
 migrateLegacyDir();

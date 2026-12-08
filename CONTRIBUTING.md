@@ -1,6 +1,6 @@
 # Contributing
 
-`pr-helper-git` is a single-maintainer, local-first project, but changes follow
+`Repogy` is a single-maintainer, local-first project, but changes follow
 the same reviewable flow whether they come from a person or an agent. Read
 [AGENTS.md](AGENTS.md) for the hard constraints; this file covers the day-to-day
 workflow.
@@ -80,8 +80,8 @@ Expected baseline at release `0.2.6`: **337 unit tests / 34 files**, **E2E
 144/144**, build passes. If your change moves the baseline, update
 `README.md`, `AGENTS.md`, and the relevant release notes.
 
-E2E starts a real server on port `18774` with an isolated `PR_HELPER_HOME`; it
-never touches `~/.pr-helper-git`.
+E2E starts a real server on port `18774` with an isolated `REPOGY_HOME`; it
+never touches `~/.repogy`.
 
 ## Desktop builds
 
@@ -185,7 +185,7 @@ configured with `APPLE_SIGNING_IDENTITY` and `APPLE_NOTARY_PROFILE`; see
 7. Tag the release commit with an annotated tag and push it:
 
    ```bash
-   git tag -a vX.Y.Z <release-commit> -m "pr-helper-git vX.Y.Z — <summary>"
+   git tag -a vX.Y.Z <release-commit> -m "Repogy vX.Y.Z — <summary>"
    git push origin vX.Y.Z
    ```
 
@@ -213,7 +213,7 @@ Backups live under `/Users/jiangfeng/000mycodes-backups`. Use the project
 script rather than hand-building bundles:
 
 ```bash
-bash /Users/jiangfeng/000mycodes-backups/pr-helper-backup.sh
+bash /Users/jiangfeng/000mycodes-backups/repogy-backup.sh
 ```
 
 The script copies the data directory with secret-shaped fields redacted and

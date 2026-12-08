@@ -1,4 +1,4 @@
-// Native macOS shell for PR Helper Git. It hosts the existing web client in
+// Native macOS shell for Repogy. It hosts the existing web client in
 // a WKWebView and manages the lifetime of the bundled Node.js loopback server.
 // No third-party runtime is bundled: WKWebView and Swift are part of macOS,
 // and the already-installed Node.js binary is located at well-known paths.
@@ -20,7 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     private var titlebarInteractiveRects: [CGRect] = []
     private var downloadDestinations: [ObjectIdentifier: URL] = [:]
     private var outputBuffer = Data()
-    private let bufferQueue = DispatchQueue(label: "local.pr-helper-git.stdout")
+    private let bufferQueue = DispatchQueue(label: "local.repogy.stdout")
     private var checkUpdatesItem: NSMenuItem?
     private lazy var updateManager: UpdateManager = {
         let manager = UpdateManager()
@@ -134,8 +134,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         process.executableURL = URL(fileURLWithPath: node)
         process.arguments = [script, preferredPort > 0 ? "--port=\(preferredPort)" : "--port=0"]
         var env = ProcessInfo.processInfo.environment
+        env["REPOGY_DESKTOP"] = "1"
+        // Legacy aliases for older bundled servers; the current server accepts both.
         env["PR_HELPER_GIT_DESKTOP"] = "1"
-        // Legacy alias for older bundled servers; the current server accepts both.
         env["GIT2_DESKTOP"] = "1"
         process.environment = env
 
@@ -185,7 +186,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
                 .trimmingCharacters(in: .whitespaces) else { continue }
             // Accept both the current and legacy readiness prefixes so the
             // shell keeps working with old and new bundled servers.
-            let prefixes = ["PR_HELPER_GIT_READY ", "GIT2_READY "]
+            let prefixes = ["REPOGY_READY ", "PR_HELPER_GIT_READY ", "GIT2_READY "]
             guard let prefix = prefixes.first(where: { line.hasPrefix($0) }) else { continue }
             guard readyPort == nil else { continue }
             let payload = String(line.dropFirst(prefix.count))
@@ -253,7 +254,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     // MARK: Menu
 
     private func setupMenu() {
-        let appName = "PR Helper Git"
+        let appName = "Repogy"
         let mainMenu = NSMenu()
 
         let appMenuItem = NSMenuItem()
@@ -455,7 +456,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             defer: false,
         )
         window.center()
-        window.title = "PR Helper Git"
+        window.title = "Repogy"
         // The web client paints its own titlebar strip (brand + repository
         // selector) under the traffic lights, so the native title text is
         // hidden. window.title still names the window for Mission Control.
@@ -473,7 +474,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         window.backgroundColor = NSColor(red: 0x12 / 255.0, green: 0x12 / 255.0, blue: 0x14 / 255.0, alpha: 1)
         // Persist and restore the window position/size across launches. On the
         // first run there is no saved frame, so the centering above is used.
-        window.setFrameAutosaveName("PR Helper Git Main Window")
+        window.setFrameAutosaveName("Repogy Main Window")
         window.delegate = self
         restoreWindowedFrameIfNeeded()
         window.contentView = webView
@@ -538,7 +539,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     ) {
         if keyPath == #keyPath(WKWebView.title) {
             let title = webView.title ?? ""
-            window.title = title.isEmpty ? "PR Helper Git" : title
+            window.title = title.isEmpty ? "Repogy" : title
         }
     }
 
@@ -726,7 +727,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 // Single-instance guard: a second launch (double-click, launcher, direct
 // binary) must activate the existing window instead of spawning another app
 // plus another loopback server. Runs before anything else starts.
-let bundleID = Bundle.main.bundleIdentifier ?? "local.pr-helper-git"
+let bundleID = Bundle.main.bundleIdentifier ?? "local.repogy"
 let running = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
 if let existing = running.first(where: { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }) {
     existing.unhide()

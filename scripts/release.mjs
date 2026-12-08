@@ -20,7 +20,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const appName = 'PR Helper Git';
+const appName = 'Repogy';
 const releaseDir = path.join(root, 'build', 'release');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 const version = pkg.version;
@@ -169,7 +169,7 @@ async function publish(options) {
   if (remoteTag) fail(`remote tag ${tag} already exists`);
   const changelog = changelogSection(target);
   if (!changelog) fail(`CHANGELOG.md has no "## [${target}]" section`);
-  const summary = options.summary || `pr-helper-git ${target}`;
+  const summary = options.summary || `repogy ${target}`;
   const { dmg, zip, sums } = await verifyArtifacts(target);
   if (options['dry-run']) {
     log(`would tag ${tag} on ${resolved}`);

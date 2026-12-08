@@ -1,6 +1,6 @@
 import { errorMessage } from '../lib/errors';
 // Dashboard — a full-page, at-a-glance status view of every registered
-// repository (parity with pr-helper-git's dashboard page):
+// repository (parity with repogy's dashboard page):
 //   card grid with branch/↑↓/WIP counts/open-PR count/last commit,
 //   conflict-first sort, pinned-first, filter + sort menu,
 //   right-click menu (open / pin / Finder / Terminal / VS Code / remove),
@@ -405,7 +405,7 @@ export default function DashboardPage() {
   };
 
   const staleBadge = (r: RepoBrief) => {
-    // Parity with pr-helper-git: repos dormant for 90+ days get a visible stale
+    // Parity with repogy: repos dormant for 90+ days get a visible stale
     // badge so abandoned work stands out.
     const at = r.lastCommit?.at ? Date.parse(r.lastCommit.at) : 0;
     const days = at ? Math.floor((Date.now() - at) / 86_400_000) : null;

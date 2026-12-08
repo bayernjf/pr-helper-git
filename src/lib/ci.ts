@@ -1,5 +1,5 @@
 // CI check aggregation — pure functions so the rollup logic is unit-testable.
-// Mirrors pr-helper-git's src/lib/ci.ts (failure > pending > success).
+// Mirrors repogy's src/lib/ci.ts (failure > pending > success).
 
 export interface CheckLike {
   name?: string;

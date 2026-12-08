@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# E2E integration tests for pr-helper-git2: start the loopback server with an
+# E2E integration tests for Repogy: start the loopback server with an
 # isolated config home, drive the real HTTP API with curl, and assert responses.
 #
 # NOTE on quoting: every JSON payload is built with printf at RUNTIME and
@@ -7,9 +7,9 @@
 # inside $( ) — bash's nested-quote handling shreds them into separate words
 # (curl then splits on the commas) and the server sees invalid JSON.
 #
-# The server runs with GIT2_DEV=1, which pins the instance token to "dev-token";
-# PR_HELPER_HOME points at a throwaway directory so the suite never touches
-# ~/.pr-helper-git2 (repo registry, users, audit log).
+# The server runs with REPOGY_DEV=1, which pins the instance token to "dev-token";
+# REPOGY_HOME points at a throwaway directory so the suite never touches
+# ~/.repogy (repo registry, users, audit log).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -150,8 +150,8 @@ cd - >/dev/null
 rm -f /tmp/prh2-e2e-server.log
 # Keep the throwaway server deterministic even when the developer shell has
 # A2A or GitHub App credentials exported.
-unset PR_HELPER_GIT_A2A_TOKEN ZEUS_A2A_TOKEN PR_HELPER_GIT_A2A_ALLOW_INSECURE_ANONYMOUS GITHUB_APP_CLIENT_ID
-PR_HELPER_HOME="$HOME_DIR" GIT2_DEV=1 node server/main.mjs --port=$PORT \
+unset REPOGY_A2A_TOKEN PR_HELPER_GIT_A2A_TOKEN ZEUS_A2A_TOKEN REPOGY_A2A_ALLOW_INSECURE_ANONYMOUS PR_HELPER_GIT_A2A_ALLOW_INSECURE_ANONYMOUS GITHUB_APP_CLIENT_ID
+REPOGY_HOME="$HOME_DIR" REPOGY_DEV=1 node server/main.mjs --port=$PORT \
   > /tmp/prh2-e2e-server.log 2>&1 &
 SERVER_PID=$!
 
@@ -427,7 +427,7 @@ BIS2=$(getq bisect --data-urlencode "repo=$REPO_A")
 check "bisect is cleared" "False" "$(echo "$BIS2" | json 'd["active"]')"
 check "bisect restored the branch" "main" "$(git -C "$REPO_A" rev-parse --abbrev-ref HEAD)"
 
-echo "=== E2E: Destructive-scenario coverage (from pr-helper-git's 121) ==="
+echo "=== E2E: Destructive-scenario coverage (from repogy's 121) ==="
 ENCODED_REPO=$(python3 -c "import urllib.parse; print(urllib.parse.quote('$REPO_A'))")
 # commit.template: resolved server-side, comment lines stripped.
 printf 'e2e template subject\n\nbody from template\n# a comment that must be stripped\n' > "$REPO_A/e2e-TEMPLATE.txt"
@@ -534,7 +534,7 @@ check "github oauth status requires token" "401" "$(curl -s -o /dev/null -w '%{h
 check "github oauth status is unconfigured" "True" "$(getq auth/github/status | json 'not d["configured"]')"
 check "github oauth device start is 409 without a client id" "409" "$(post auth/github/device/start '{}')"
 check "a2a card is public" "200" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/a2a/agent-card")"
-contains "a2a card names the product" 'pr-helper-git' "$(curl -s "$BASE/api/a2a/agent-card")"
+contains "a2a card names the product" 'repogy' "$(curl -s "$BASE/api/a2a/agent-card")"
 check "a2a well-known alias is public" "200" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/.well-known/agent-card.json")"
 check "a2a rpc fails closed without a token" "503" "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tasks/send","params":{}}' "$BASE/api/a2a/agent-card")"
 

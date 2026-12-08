@@ -9,11 +9,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const appName = 'PR Helper Git';
+const appName = 'Repogy';
 const appPath = path.join(root, 'build', `${appName}.app`);
 const contents = path.join(appPath, 'Contents');
 const pkg = JSON.parse(await fsp.readFile(path.join(root, 'package.json'), 'utf8'));
-const expectedBundleId = process.env.DESKTOP_BUNDLE_ID || 'local.pr-helper-git';
+const expectedBundleId = process.env.DESKTOP_BUNDLE_ID || 'local.repogy';
 
 function fail(message) {
   console.error(`[desktop-smoke] ${message}`);
@@ -88,19 +88,19 @@ execFileSync(process.execPath, ['--check', path.join(contents, 'Resources', 'app
 
 // A syntax check cannot catch missing runtime dependencies: launch the bundled
 // server exactly like the native shell does (random port, desktop env) against
-// a throwaway PR_HELPER_HOME and require the readiness line. The app must be
+// a throwaway REPOGY_HOME and require the readiness line. The app must be
 // copied OUT of the repo first — inside build/, Node's upward node_modules
 // walk silently resolves dependencies from the repo and masks a broken bundle.
 async function requireServerStarts() {
   const nodeBin = bundledNode ? runtimeNode : process.execPath;
-  const home = await fsp.mkdtemp(path.join(os.tmpdir(), 'pr-helper-smoke-'));
+  const home = await fsp.mkdtemp(path.join(os.tmpdir(), 'repogy-smoke-'));
   const isolatedApp = path.join(home, 'app');
   await fsp.cp(path.join(contents, 'Resources', 'app'), isolatedApp, { recursive: true });
   const serverScript = path.join(isolatedApp, 'server', 'main.mjs');
   try {
     await new Promise((resolve, reject) => {
       const child = spawn(nodeBin, [serverScript, '--port=0'], {
-        env: { ...process.env, PR_HELPER_GIT_DESKTOP: '1', GIT2_DESKTOP: '1', PR_HELPER_HOME: home },
+        env: { ...process.env, REPOGY_DESKTOP: '1', PR_HELPER_GIT_DESKTOP: '1', GIT2_DESKTOP: '1', REPOGY_HOME: home },
         stdio: ['ignore', 'pipe', 'pipe'],
       });
       let stdout = '';
@@ -120,7 +120,7 @@ async function requireServerStarts() {
       child.stdout.on('data', (chunk) => {
         stdout += chunk;
         if (readyPort !== null) return;
-        const line = stdout.split('\n').find((l) => l.startsWith('PR_HELPER_GIT_READY ') || l.startsWith('GIT2_READY '));
+        const line = stdout.split('\n').find((l) => l.startsWith('REPOGY_READY ') || l.startsWith('PR_HELPER_GIT_READY ') || l.startsWith('GIT2_READY '));
         if (!line) return;
         // Never print the readiness token; the port alone identifies the run.
         readyPort = JSON.parse(line.slice(line.indexOf(' ') + 1)).port;

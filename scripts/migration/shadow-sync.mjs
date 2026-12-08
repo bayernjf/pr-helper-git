@@ -18,7 +18,7 @@
 // decrypt.
 //
 // Credentials: ~/.config/pr-helper/db.env (DATABASE_URL → Supabase readonly
-// role). Local: PR_HELPER_GIT_DATABASE_URL or the OrbStack default.
+// role). Local: REPOGY_DATABASE_URL or the OrbStack default.
 // Values are never printed.
 
 import { execFileSync } from 'node:child_process';
@@ -68,8 +68,9 @@ const TELEMETRY_TABLES = new Set([
 
 const FULL_SYNC = process.argv.includes('--full');
 const SNAPSHOT_SYNC = process.argv.includes('--snapshot');
-const SNAPSHOT_FILE = process.env.PR_HELPER_GIT_SHADOW_SNAPSHOT
-  || `${process.env.HOME}/000mycodes-backups/pr-helper-git/supabase-export-20261113.json`;
+const SNAPSHOT_FILE = process.env.REPOGY_SHADOW_SNAPSHOT
+  || process.env.PR_HELPER_GIT_SHADOW_SNAPSHOT
+  || `${process.env.HOME}/000mycodes-backups/repogy/supabase-export-20261113.json`;
 const SYNC_TABLES = FULL_SYNC ? TABLES : TABLES.filter((table) => !TELEMETRY_TABLES.has(table));
 
 // Keep local-owned encrypted/preference rows out of the cloud overwrite.
@@ -132,7 +133,8 @@ if (!cloudUrl) {
   process.exit(1);
 }
 const cloud = parseCloudUrl(cloudUrl);
-const localUrl = process.env.PR_HELPER_GIT_DATABASE_URL
+const localUrl = process.env.REPOGY_DATABASE_URL
+  || process.env.PR_HELPER_GIT_DATABASE_URL
   || 'postgres://postgres:localdev@127.0.0.1:54329/pr_helper';
 
 // --only=t1,t2 limits the run to a subset (session pooler queries on large
@@ -312,7 +314,7 @@ try {
   // Keep the freshly fetched rows so a local-schema/insert problem can be
   // retried with `--snapshot` without another 15-minute cloud read. The file
   // contains mirror data, so it is written owner-only and never printed.
-  const latestSnapshot = `${process.env.HOME}/.pr-helper-git/shadow-latest.json`;
+  const latestSnapshot = `${process.env.HOME}/.repogy/shadow-latest.json`;
   writeFileSync(latestSnapshot, JSON.stringify({ exportedAt: new Date().toISOString(), tables: cloudRows }), { encoding: 'utf8', mode: 0o600 });
   console.error(`  wrote ${latestSnapshot}`);
 

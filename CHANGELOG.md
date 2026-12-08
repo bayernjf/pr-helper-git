@@ -2,6 +2,13 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [Semantic Versioning](https://semver.org/lang/zh-CN/)。版本号在 `package.json` 与 `handoff.md` 之间保持同步。
 
+## [Unreleased]
+
+### 变更
+- **Repogy 重命名**：产品名、包名、GitHub 仓库、本地目录、数据目录、桌面 App 与
+  launchd 标签统一改为 Repogy/`repogy`；保留 `PR_HELPER_GIT_*` / `GIT2_*` 环境变量、
+  旧 cookie/header、旧 localStorage 键和 `~/.pr-helper-git` 数据目录的兼容迁移。
+
 ## [0.3.24] - 2026-12-01
 
 ### 改进

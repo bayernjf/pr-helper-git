@@ -51,7 +51,7 @@ struct UpdateFetchTest {
         // Opt-in live proof against real GitHub with the production sessions
         // (skipped in CI: needs a network whose proxy egress is rate-limited).
         if ProcessInfo.processInfo.environment["PR_HELPER_UPDATE_LIVE"] == "1" {
-            let liveURL = URL(string: "https://api.github.com/repos/bayernjf/pr-helper-git/releases/latest")!
+            let liveURL = URL(string: "https://api.github.com/repos/bayernjf/repogy/releases/latest")!
             let live = try awaitResult { done in
                 manager.fetchLatest(url: liveURL, session: URLSession.shared, fallbackSession: UpdateManager.directSession, completion: done)
             }
@@ -180,7 +180,7 @@ final class StubServer {
 
     private static let releaseJSON = """
     {"tag_name":"v9.9.9","assets":[\
-    {"name":"PR.Helper.Git-9.9.9-macos.dmg","browser_download_url":"http://127.0.0.1:1/update.dmg"},\
+    {"name":"Repogy-9.9.9-macos.dmg","browser_download_url":"http://127.0.0.1:1/update.dmg"},\
     {"name":"SHA256SUMS","browser_download_url":"http://127.0.0.1:1/SHA256SUMS"}]}
     """
 }

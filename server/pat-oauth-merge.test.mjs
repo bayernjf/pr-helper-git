@@ -1,7 +1,7 @@
 // Regression: config.github now carries two independent things — the
 // server-side PAT (config.github.token) and the optional GitHub OAuth
 // connection (config.github.oauth). Storing or clearing one must not erase the
-// other. Uses the real store against an isolated PR_HELPER_HOME.
+// other. Uses the real store against an isolated REPOGY_HOME.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import fsp from 'node:fs/promises';
 import os from 'node:os';
@@ -13,13 +13,13 @@ let handleGitMeta;
 
 beforeAll(async () => {
   tmpRoot = await fsp.mkdtemp(path.join(os.tmpdir(), 'git2-pat-oauth-'));
-  process.env.PR_HELPER_HOME = tmpRoot;
+  process.env.REPOGY_HOME = tmpRoot;
   store = await import('./store.mjs');
   ({ handleGitMeta } = await import('./routes-git-meta.mjs'));
 });
 
 afterAll(async () => {
-  delete process.env.PR_HELPER_HOME;
+  delete process.env.REPOGY_HOME;
   await fsp.rm(tmpRoot, { recursive: true, force: true });
 });
 

@@ -11,13 +11,13 @@ const repo1 = '/repo-1';
 beforeAll(async () => {
   tmpRoot = await fsp.mkdtemp(path.join(os.tmpdir(), 'git2-store-'));
   homeDir = path.join(tmpRoot, 'home');
-  process.env.PR_HELPER_HOME = homeDir;
-  // Import after PR_HELPER_HOME is set: the module resolves its paths at load.
+  process.env.REPOGY_HOME = homeDir;
+  // Import after REPOGY_HOME is set: the module resolves its paths at load.
   store = await import('./store.mjs');
 });
 
 afterAll(async () => {
-  delete process.env.PR_HELPER_HOME;
+  delete process.env.REPOGY_HOME;
   await fsp.rm(tmpRoot, { recursive: true, force: true });
 });
 

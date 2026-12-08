@@ -12,14 +12,15 @@
 //      business tables.
 //
 // Usage: npm run check:migrations
-// Env: PR_HELPER_GIT_DATABASE_URL (defaults to the local OrbStack instance).
+// Env: REPOGY_DATABASE_URL (defaults to the local OrbStack instance).
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import postgres from 'postgres';
 
 const MIGRATIONS_DIR = new URL('../../docs/archive/pr-helper-source/supabase/migrations/', import.meta.url).pathname;
-const url = process.env.PR_HELPER_GIT_DATABASE_URL
+const url = process.env.REPOGY_DATABASE_URL
+  || process.env.PR_HELPER_GIT_DATABASE_URL
   || 'postgres://postgres:localdev@127.0.0.1:54329/pr_helper';
 
 const files = readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith('.sql')).sort();

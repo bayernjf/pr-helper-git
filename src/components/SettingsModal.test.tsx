@@ -43,7 +43,7 @@ vi.mock('../api', () => ({
     allowAnonymous: false,
     cardUrl: 'http://127.0.0.1:4789/api/a2a/agent-card',
     skills: ['create-pr', 'merge-pr'],
-    tokenEnv: 'PR_HELPER_GIT_A2A_TOKEN',
+    tokenEnv: 'REPOGY_A2A_TOKEN',
     legacyTokenEnv: 'ZEUS_A2A_TOKEN',
   })),
   generateA2aToken: vi.fn(),

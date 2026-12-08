@@ -3406,7 +3406,7 @@ async function addTeamMember(environment, identity, teamId, githubLogin, role) {
   const sql = query(environment);
   await requireTeamOwner(sql, teamId, user.id);
   const members = await sql`SELECT id FROM pr_helper_users WHERE github_login = ${githubLogin.trim()} LIMIT 1`;
-  if (!members[0]) throw new Error("\u8BE5 GitHub \u7528\u6237\u5C1A\u672A\u767B\u5F55 PR Helper\uFF0C\u6682\u65F6\u65E0\u6CD5\u52A0\u5165\u56E2\u961F");
+  if (!members[0]) throw new Error("\u8BE5 GitHub \u7528\u6237\u5C1A\u672A\u767B\u5F55 Repogy\uFF0C\u6682\u65F6\u65E0\u6CD5\u52A0\u5165\u56E2\u961F");
   await sql`INSERT INTO pr_helper_team_members (team_id, user_id, role) VALUES (${teamId}, ${members[0].id}, ${role}) ON CONFLICT (team_id, user_id) DO UPDATE SET role = EXCLUDED.role`;
 }
 async function listTeamMembers(environment, identity, teamId) {

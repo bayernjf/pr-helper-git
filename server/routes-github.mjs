@@ -21,7 +21,7 @@ async function githubGraphql(pat, query, variables) {
       headers: {
         Authorization: `Bearer ${pat}`,
         'content-type': 'application/json',
-        'user-agent': 'pr-helper-git',
+        'user-agent': 'Repogy',
       },
       body: JSON.stringify({ query, variables }),
       signal: controller.signal,
@@ -262,7 +262,7 @@ export async function handleGithubRoute({ method, pathname, query, body, headers
         Accept: 'application/vnd.github+json',
         Authorization: `Bearer ${pat}`,
         'X-GitHub-Api-Version': '2022-11-28',
-        'User-Agent': 'pr-helper-git',
+        'User-Agent': 'Repogy',
       },
       body: (ghMethod === 'GET' || ghMethod === 'DELETE')
         ? undefined

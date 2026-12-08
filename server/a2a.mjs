@@ -98,12 +98,12 @@ function cardUrl(headers) {
 
 export function buildAgentCard({ url }) {
   return {
-    name: 'pr-helper-git',
+    name: 'repogy',
     description:
       'Local-first GitHub PR / release control tower: create and merge pull requests, rerun Actions, track deployments, run health checks, and trigger confirmed Production rollbacks across repository lanes.',
     url,
     version: CARD_VERSION,
-    provider: { organization: 'bayjf', url: 'https://github.com/bayernjf/pr-helper-git' },
+    provider: { organization: 'bayjf', url: 'https://github.com/bayernjf/repogy' },
     capabilities: { streaming: true, pushNotifications: false, stateTransitionHistory: true },
     defaultInputModes: ['application/json'],
     defaultOutputModes: ['application/json'],
@@ -120,7 +120,7 @@ export function buildAgentCard({ url }) {
       escalationPolicy: 'auto',
       sla: { ackSeconds: 5 },
       notes:
-        'Task execution lives at POST /api/a2a/agent-card (JSON-RPC: tasks/send, tasks/sendSubscribe, tasks/get, tasks/cancel). Plan mode is the default; execute mode enqueues real local automation actions and production rollback always escalates to the operator. Bearer token: PR_HELPER_GIT_A2A_TOKEN (legacy ZEUS_A2A_TOKEN). Task storage is in-memory per server process.',
+        'Task execution lives at POST /api/a2a/agent-card (JSON-RPC: tasks/send, tasks/sendSubscribe, tasks/get, tasks/cancel). Plan mode is the default; execute mode enqueues real local automation actions and production rollback always escalates to the operator. Bearer token: REPOGY_A2A_TOKEN (legacy PR_HELPER_GIT_A2A_TOKEN / ZEUS_A2A_TOKEN). Task storage is in-memory per server process.',
     },
   };
 }
@@ -134,16 +134,20 @@ function bearerMatches(presented, expected) {
 }
 
 export function isLoopbackBinding(env = process.env) {
-  const host = String(env.PR_HELPER_GIT_HOST ?? env.GIT2_HOST ?? '127.0.0.1').toLowerCase();
+  const host = String(env.REPOGY_HOST ?? env.PR_HELPER_GIT_HOST ?? env.GIT2_HOST ?? '127.0.0.1').toLowerCase();
   return ['127.0.0.1', 'localhost', '::1', '[::1]'].includes(host);
 }
 
 export function a2aConfig(env = process.env) {
-  const token = String(env.PR_HELPER_GIT_A2A_TOKEN ?? env.ZEUS_A2A_TOKEN ?? '').trim();
+  const token = String(env.REPOGY_A2A_TOKEN
+    ?? env.PR_HELPER_GIT_A2A_TOKEN
+    ?? env.ZEUS_A2A_TOKEN
+    ?? '').trim();
   return {
     configured: Boolean(token),
     token,
-    allowAnonymous: env.PR_HELPER_GIT_A2A_ALLOW_INSECURE_ANONYMOUS === '1' && isLoopbackBinding(env),
+    allowAnonymous: (env.REPOGY_A2A_ALLOW_INSECURE_ANONYMOUS
+      ?? env.PR_HELPER_GIT_A2A_ALLOW_INSECURE_ANONYMOUS) === '1' && isLoopbackBinding(env),
   };
 }
 
@@ -727,7 +731,7 @@ export async function handleA2aPublicRoute({ method, pathname, headers, rawBody,
     allowAnonymous: config.allowAnonymous,
   });
   if (decision === 'unconfigured') {
-    return { status: 503, json: { message: 'A2A 未配置 PR_HELPER_GIT_A2A_TOKEN，服务不可用' }, headers: cors };
+    return { status: 503, json: { message: 'A2A 未配置 REPOGY_A2A_TOKEN，服务不可用' }, headers: cors };
   }
   if (decision === 'unauthorized') {
     return {
@@ -792,7 +796,7 @@ export async function handleA2aAdminRoute({ method, pathname, headers, identity 
     allowAnonymous: auth.allowAnonymous,
     cardUrl: cardUrl(headers),
     skills: skillIds(),
-    tokenEnv: 'PR_HELPER_GIT_A2A_TOKEN',
-    legacyTokenEnv: 'ZEUS_A2A_TOKEN',
+    tokenEnv: 'REPOGY_A2A_TOKEN',
+    legacyTokenEnv: 'PR_HELPER_GIT_A2A_TOKEN / ZEUS_A2A_TOKEN',
   });
 }

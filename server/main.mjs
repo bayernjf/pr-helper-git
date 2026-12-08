@@ -39,29 +39,34 @@ const BODY_LIMIT_BY_PATH = new Map([['/api/save', SAVE_BODY_BYTES]]);
 const args = process.argv.slice(2);
 const portArg = args.find((a) => a.startsWith('--port='));
 const PORT = portArg ? Number(portArg.split('=')[1]) : 4789;
-// Loopback by default. Set PR_HELPER_GIT_HOST=0.0.0.0 (or GIT2_HOST for legacy) (or a LAN address) only when the
+// Loopback by default. Set REPOGY_HOST=0.0.0.0 (or a LAN address) only when the
 // port sits behind a private network such as Tailscale; the token is the only
 // credential, so never expose this on a public interface.
-// Env var resolution: prefer the new PR_HELPER_GIT_* name, fall back to the
-// pre-rename GIT2_* name so existing user shells / launchd jobs keep working.
-function env(newName, legacyName) {
+// Env var resolution: prefer the new REPOGY_* name, fall back to the
+// pre-rename PR_HELPER_GIT_* / GIT2_* names so existing shells and launchd
+// jobs keep working.
+function env(newName, ...legacyNames) {
   if (process.env[newName] !== undefined) return process.env[newName];
-  return process.env[legacyName];
+  const suffix = newName.replace(/^REPOGY_/, '');
+  for (const legacyName of [`PR_HELPER_GIT_${suffix}`, ...legacyNames, `GIT2_${suffix}`]) {
+    if (legacyName && process.env[legacyName] !== undefined) return process.env[legacyName];
+  }
+  return undefined;
 }
 
-const HOST = env('PR_HELPER_GIT_HOST', 'GIT2_HOST') || '127.0.0.1';
+const HOST = env('REPOGY_HOST', 'GIT2_HOST') || '127.0.0.1';
 if (!Number.isInteger(PORT) || PORT < 0 || PORT > 65535) {
   console.error(`Invalid --port value: ${portArg}`);
   process.exit(1);
 }
 
-const isDev = env('PR_HELPER_GIT_DEV', 'GIT2_DEV') === '1';
-const isDesktop = env('PR_HELPER_GIT_DESKTOP', 'GIT2_DESKTOP') === '1';
+const isDev = env('REPOGY_DEV', 'GIT2_DEV') === '1';
+const isDesktop = env('REPOGY_DESKTOP', 'GIT2_DESKTOP') === '1';
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
 if (isDev && !LOOPBACK_HOSTS.has(String(HOST).toLowerCase())
-  && env('PR_HELPER_GIT_ALLOW_INSECURE_DEV_HOST', 'GIT2_ALLOW_INSECURE_DEV_HOST') !== '1') {
-  console.error('PR_HELPER_GIT_DEV=1 fixes the token to "dev-token"; refusing to bind a non-loopback host.');
-  console.error('Use a random production token, or set PR_HELPER_GIT_ALLOW_INSECURE_DEV_HOST=1 if you really intend this.');
+  && env('REPOGY_ALLOW_INSECURE_DEV_HOST', 'GIT2_ALLOW_INSECURE_DEV_HOST') !== '1') {
+  console.error('REPOGY_DEV=1 fixes the token to "dev-token"; refusing to bind a non-loopback host.');
+  console.error('Use a random production token, or set REPOGY_ALLOW_INSECURE_DEV_HOST=1 if you really intend this.');
   process.exit(1);
 }
 const TOKEN = isDev ? 'dev-token' : randomToken();
@@ -155,7 +160,7 @@ const server = http.createServer(async (req, res) => {
         // The token is regenerated on every launch, so a stale cookie is never
         // accepted; a lifetime beyond a day only avoids forcing a relaunch in
         // long-running sessions (the desktop shell can stay open for days).
-        'set-cookie': `pr_helper_git_token=${given}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000`,
+        'set-cookie': `repogy_token=${given}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000`,
       });
       return res.end();
     }
@@ -213,9 +218,10 @@ const server = http.createServer(async (req, res) => {
       }
 
       const presented = url.searchParams.get('token')
+        || req.headers['x-repogy-token']
         || req.headers['x-pr-helper-git-token']
         || req.headers['x-git2-token']
-        || (req.headers.cookie || '').match(/(?:^|;\s*)(?:pr_helper_git_token|git2_token)=([^;]+)/)?.[1]
+        || (req.headers.cookie || '').match(/(?:^|;\s*)(?:repogy_token|pr_helper_git_token|git2_token)=([^;]+)/)?.[1]
         || (req.headers.authorization || '');
       const identity = await resolveToken(presented, TOKEN);
       if (!identity) return sendJson(res, 401, { error: 'unauthorized' });
@@ -388,7 +394,7 @@ server.headersTimeout = 65_000;
 await ensureDataPermissions();
 
 // D-006-v3: load the local credentials file (created via a read-only
-// `vercel env pull` into ~/.pr-helper-git/credentials.env) and inject any
+// `vercel env pull` into ~/.repogy/credentials.env) and inject any
 // keys the process does not already have — GITHUB_TOKEN, GITHUB_APP_* etc.
 // The file is 0600, lives in the data dir, and is excluded from backups'
 // plaintext output by the secret-shape redaction rule.
@@ -402,10 +408,10 @@ try {
   }
 } catch { /* credentials are optional */ }
 
-// Automation engine schedulers are opt-in at boot (PR_HELPER_GIT_AUTOMATION=1)
+// Automation engine schedulers are opt-in at boot (REPOGY_AUTOMATION=1)
 // so throwaway servers (e2e, smoke tests) never touch the automation database.
 // Headless launchd runs and desktop sessions that want the engine set the flag.
-if (process.env.PR_HELPER_GIT_AUTOMATION === '1') startAutomation();
+if (env('REPOGY_AUTOMATION') === '1') startAutomation();
 
 server.listen(PORT, HOST, async () => {
   const address = server.address();
@@ -422,11 +428,11 @@ server.listen(PORT, HOST, async () => {
   if (isDesktop) {
     // Machine-readable one-line readiness signal for a desktop shell so it
     // can learn the ephemeral port and token without parsing prose.
-    console.log(`PR_HELPER_GIT_READY ${JSON.stringify({ port: bound, token: TOKEN })}`);
+    console.log(`REPOGY_READY ${JSON.stringify({ port: bound, token: TOKEN })}`);
   } else if (isDev) {
     console.log(`API server (dev) → http://${HOST}:${bound}`);
   } else {
-    console.log(`PR Helper Git → http://${HOST}:${bound}/?token=${TOKEN}`);
+    console.log(`Repogy → http://${HOST}:${bound}/?token=${TOKEN}`);
     console.log(`Phone view    → http://${HOST}:${bound}/m?token=${TOKEN}`);
     if (HOST !== '127.0.0.1') {
       console.log(`WARNING: listening on ${HOST}; keep this port on a private network (Tailscale/SSH tunnel).`);

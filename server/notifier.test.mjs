@@ -64,13 +64,13 @@ describe('notifyFromDrainResult', () => {
 
 describe('feishu channel', () => {
   it('posts to the webhook when configured', () => {
-    process.env.PR_HELPER_GIT_FEISHU_WEBHOOK = 'https://open.feishu.cn/hook/x';
+    process.env.REPOGY_FEISHU_WEBHOOK = 'https://open.feishu.cn/hook/x';
     try {
       notifyFailure('t', 'b', 'sig-feishu');
       expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(fetchMock.mock.calls[0][0]).toBe('https://open.feishu.cn/hook/x');
     } finally {
-      delete process.env.PR_HELPER_GIT_FEISHU_WEBHOOK;
+      delete process.env.REPOGY_FEISHU_WEBHOOK;
     }
   });
 

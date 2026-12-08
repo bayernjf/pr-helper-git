@@ -402,7 +402,7 @@ describe('workflow configuration', () => {
     }]);
   });
 
-  it('enables the bundled production rollback workflow for the PR Helper repository', () => {
+  it('enables the bundled production rollback workflow for the Repogy repository', () => {
     const workflow = createWorkflow('bayernjf/pr-helper', 'dev', 'main');
     expect(deploymentConfigsForTarget(workflow, 'main')).toEqual([
       expect.objectContaining({ provider: 'vercel', rollbackWorkflowName: 'Rollback frontend deployment' }),

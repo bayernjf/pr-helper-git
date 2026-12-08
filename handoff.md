@@ -1,9 +1,10 @@
-# Handoff — pr-helper-git
+# Handoff — Repogy
 
 A local Git GUI (GitKraken-like core) plus a lightweight GitHub PR control
 tower (pr-helper-like core). The app itself runs entirely on loopback and
 pushes nothing. This repository, however, **is** on GitHub as the public
-`bayernjf/pr-helper-git` (renamed from `pr-helper-git2` on 2026-11-11); treat
+`bayernjf/repogy` (renamed from `pr-helper-git` on 2026-12-08; that name
+ replaced `pr-helper-git2` on 2026-11-11); treat
 every committed file as world-readable.
 
 
@@ -25,6 +26,18 @@ every committed file as world-readable.
 ## 当前状态
 
 本地 Git GUI + PR 控制塔，当前 Release `0.3.24`；待办均为 planned，历史发布记录见下方。
+
+## 2026-12-08 — Repogy 重命名
+
+- 产品显示名改为 **Repogy**，包名与 slug 改为 `repogy`；GitHub 远端改为
+  `bayernjf/repogy`，本地目录改为 `/Users/jiangfeng/000mycodes/repogy`。
+- 数据目录 `~/.repogy`；旧 `~/.pr-helper-git` 已备份到
+  `~/000mycodes-backups/repogy/data-pre-rename-20261208/` 后迁移。
+- `REPOGY_*` 为当前环境变量；`PR_HELPER_GIT_*`、`GIT2_*`、旧 cookie/header
+  与 localStorage 键保留兼容迁移，不要求用户重置配置。
+- 桌面 bundle 改为 `Repogy.app` / `local.repogy`；`launchd` 标签改为
+  `local.repogy.server`，安装脚本会清理旧标签。
+- 验证状态：`lint`、`typecheck:server`、`npm test`（1259 tests / 76 files）、`build`、`e2e`（162/162）、`desktop:native-test`、`desktop`、`desktop:smoke` 全绿；`Repogy.app` 已安装到 `/Applications`，`launchd` 新服务已启动。
 
 
 ## 文档地图

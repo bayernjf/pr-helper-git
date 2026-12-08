@@ -1,10 +1,14 @@
-# PR Helper Git
+# Repogy
+
+> Renamed from **PR Helper Git** on 2026-12-08. Existing `~/.pr-helper-git` data,
+> browser keys and `PR_HELPER_GIT_*` environment variables are migrated or kept
+> as compatibility fallbacks.
 
 A local-first Git workbench, bound to loopback by default, that combines the core experience of a
 graphical Git client (GitKraken-like) with a lightweight pull-request control
 tower (pr-helper-like). No cloud service is required and nothing is pushed to
 GitHub by the application setup. This repository itself is hosted publicly at
-`bayernjf/pr-helper-git`, so treat every committed file as world-readable; the
+`bayernjf/repogy`, so treat every committed file as world-readable; the
 application never pushes it for you.
 
 ## Features
@@ -65,7 +69,7 @@ application never pushes it for you.
   if they break the Conventional Commits or section contract
 - **Failure notifications**: actionable automation failures (paused / failed
   actions) push **macOS local notifications**; an optional Feishu webhook
-  activates with `PR_HELPER_GIT_FEISHU_WEBHOOK`
+  activates with `REPOGY_FEISHU_WEBHOOK`
 - **Auto-merge gate**: merge actions are bound to the scheduled `headSha`.
   Before merging, the server re-reads check-runs, commit statuses, reviews and
   branch protection/rules for that exact head; a newer push cancels the stale
@@ -91,7 +95,7 @@ application never pushes it for you.
 - Register and switch between local repositories, or add a new one through a
   three-mode dialog: open an existing folder, clone a remote over a network
   transport, or initialise a brand-new repository. The list is persisted under
-  `~/.pr-helper-git`.
+  `~/.repogy`.
 - Open repositories panel: a filterable list of every registered repository
   showing its location, working-tree change counts, ahead/behind and current
   branch, with an active marker. Click a row to open it, or select several rows
@@ -229,7 +233,7 @@ application never pushes it for you.
   **Generate with AI** button drafts a Conventional-Commits message from the
   staged diff, and the new-PR dialog drafts a title plus Markdown description
   from `target..source`. The base URL, model and key are configured in Settings
-  and stored server-side in `~/.pr-helper-git/config.json`; the key is never
+  and stored server-side in `~/.repogy/config.json`; the key is never
   returned to the browser (the API only reports `hasKey`), and a test button
   verifies the endpoint before you rely on it.
 - Interactive rebase from any commit in the graph context menu: the dialog
@@ -417,7 +421,7 @@ application never pushes it for you.
   token can be stored server-side through `/api/pat` and never round-trips to
   the browser; a request-scoped `x-github-pat` header remains supported as a
   fallback. In server-side mode the token lives in
-  `~/.pr-helper-git/config.json`, never in the repository or a log.
+  `~/.repogy/config.json`, never in the repository or a log.
 
 ### GitHub account + A2A
 
@@ -430,7 +434,7 @@ application never pushes it for you.
   `/.well-known/agent-card.json` and `/.well-known/agent.json`) and JSON-RPC
   `POST` on the same path (`tasks/send`, `tasks/sendSubscribe`, `tasks/get`,
   `tasks/cancel`). The POST is fail-closed behind a bearer token:
-  `PR_HELPER_GIT_A2A_TOKEN` (legacy `ZEUS_A2A_TOKEN`) or one generated in
+  `REPOGY_A2A_TOKEN` (legacy `ZEUS_A2A_TOKEN`) or one generated in
   Settings → A2A / Agent Card (only its SHA-256 hash is stored in
   `config.json`; the plaintext is shown once). Plan mode is the default,
   execute mode enqueues real engine actions, and production rollback always
@@ -450,7 +454,7 @@ There is no staging, commit, push or rebase control in this view.
 `/m?repo=<path>&commit=<sha>` deep-links straight to one commit of one repository.
 
 The server binds `127.0.0.1` by default. For phone access set
-`PR_HELPER_GIT_HOST=0.0.0.0` (or a specific LAN/Tailscale address; the legacy
+`REPOGY_HOST=0.0.0.0` (or a specific LAN/Tailscale address; the legacy
 `GIT2_HOST` is still accepted) and restart, or keep
 the default and use an SSH port forward. Only do this on a private network
 (Tailscale/ZeroTier/WireGuard); never forward the port from a router or expose
@@ -476,7 +480,7 @@ and test workflow. [AGENTS.md](AGENTS.md) is the contract for AI agents, and
 ## Releases
 
 正式发布版（含官方捆绑 Node 22、dmg/zip 与 SHA256SUMS）从 GitHub Releases 下载：
-<https://github.com/bayernjf/pr-helper-git/releases/latest>
+<https://github.com/bayernjf/repogy/releases/latest>
 
 - 当前最新：**v0.3.24**（正式版，未签名 — 首次打开需右键 → 打开以绕过 Gatekeeper）
 - 0.3.24 启动与网络收敛：Flows 看板在服务启动时后台预热配置探测缓存，首次打开不再现付约 2.2 秒；Flows 数据库连接改为复用；Dashboard 自动 fetch 对失败仓库退避并加抖动，远端身份/PR 扇出限 4 并发
@@ -506,7 +510,7 @@ npm start        # prints a one-time token URL, e.g. http://127.0.0.1:4789/?toke
 Use **+ Add repository…** in the toolbar to register a local Git folder.
 
 The macOS app and the browser UI are two entry points to the **same** backend and
-share one data directory (`~/.pr-helper-git`) and one automation database, so a
+share one data directory (`~/.repogy`) and one automation database, so a
 setting changed in one is immediately visible in the other. Open the app, or
 visit the running server's `/?token=…` bootstrap URL once to set the HttpOnly
 cookie; do not start a second server on `:4789` while the desktop app or the
@@ -517,7 +521,7 @@ launchd service is running.
 The automation engine runs locally in **shadow mode** while the cloud
 pr-helper stays the executor: launchd/ keeps a resident server on :4789
 (automation=1, shadow=1, KeepAlive), observations accumulate in
-~/.pr-helper-git/automation-shadow.log, and the daily cloud→local mirror is
+~/.repogy/automation-shadow.log, and the daily cloud→local mirror is
 npm run sync:shadow (read-only against Supabase via the owner readonly
 role). Details and the switch-day checklist live in
 [docs/phase5-runbook.md](docs/phase5-runbook.md).
@@ -541,11 +545,11 @@ distribution build, `BUNDLE_NODE=1` embeds the official Node.js runtime so the
 recipient does not need Node installed. Requires macOS 11.3 or later.
 
 ```bash
-npm run desktop              # builds build/PR Helper Git.app (uses system Node)
+npm run desktop              # builds build/Repogy.app (uses system Node)
 BUNDLE_NODE=1 npm run desktop # same app with official Node 22 inside
 ```
 
-Double-click the app (or run `open "build/PR Helper Git.app"`). The shell:
+Double-click the app (or run `open "build/Repogy.app"`). The shell:
 
 - resolves Node.js from `Contents/Resources/runtime/node` first when the app
   was built with `BUNDLE_NODE=1`, then falls back to the common system install
@@ -555,10 +559,10 @@ Double-click the app (or run `open "build/PR Helper Git.app"`). The shell:
 - spawns the bundled server on a loopback port remembered from the previous
   launch (falling back to an ephemeral port only when the remembered port is
   occupied), so the WKWebView origin and its localStorage survive restarts,
-  with the desktop flag (`PR_HELPER_GIT_DESKTOP=1`, plus legacy
-  `GIT2_DESKTOP=1` for older bundled servers); the shell reads the
-  machine-readable readiness line and accepts both `PR_HELPER_GIT_READY` and
-  legacy `GIT2_READY`;
+  with the desktop flag (`REPOGY_DESKTOP=1`, plus legacy
+  `PR_HELPER_GIT_DESKTOP=1` / `GIT2_DESKTOP=1` for older bundled servers);
+  the shell reads the machine-readable readiness line and accepts
+  `REPOGY_READY` plus legacy `PR_HELPER_GIT_READY` / `GIT2_READY`;
 - points the `WKWebView` at the one-time token URL, which sets the HttpOnly
   cookie, and keeps a persistent website data store so localStorage
   preferences survive restarts;
@@ -620,9 +624,9 @@ For a signed, notarized build, set a stable distribution bundle id and the
 Developer ID identity, then point at a `notarytool` keychain profile:
 
 ```bash
-DESKTOP_BUNDLE_ID=com.bayernjf.pr-helper-git \
+DESKTOP_BUNDLE_ID=com.bayernjf.repogy \
 APPLE_SIGNING_IDENTITY="Developer ID Application: Your Name (TEAMID)" \
-APPLE_NOTARY_PROFILE=pr-helper-git \
+APPLE_NOTARY_PROFILE=repogy \
 BUILD_NUMBER="$(git rev-list --count HEAD)" \
 npm run desktop:dist
 ```
@@ -634,11 +638,11 @@ setup, notarization, verification and publishing steps.
 
 ## Security model
 
-- The server binds `127.0.0.1` by default. Setting `PR_HELPER_GIT_HOST` (legacy
+- The server binds `127.0.0.1` by default. Setting `REPOGY_HOST` (legacy
   `GIT2_HOST`) to a LAN/Tailscale address is an explicit opt-in (see “Mobile /
-  phone view”); in development (`PR_HELPER_GIT_DEV=1`, legacy `GIT2_DEV`) a
+  phone view”); in development (`REPOGY_DEV=1`, legacy `GIT2_DEV`) a
   non-loopback bind is refused unless
-  `PR_HELPER_GIT_ALLOW_INSECURE_DEV_HOST=1` (legacy
+  `REPOGY_ALLOW_INSECURE_DEV_HOST=1` (legacy
   `GIT2_ALLOW_INSECURE_DEV_HOST`) is set, because the dev token is fixed.
   In production it generates a random
   per-process token that is exchanged for an HttpOnly, SameSite=Strict cookie.
@@ -662,7 +666,7 @@ setup, notarization, verification and publishing steps.
   either value is injected into the proxy when the browser sends none, and it
   never round-trips to the browser. A request-scoped `x-github-pat` header remains
   supported as a fallback. All write actions are appended to an audit log
-  under `~/.pr-helper-git/audit.log`, which is size-bounded by automatic
+  under `~/.repogy/audit.log`, which is size-bounded by automatic
   rotation.
 - The optional GitHub App connection uses **Device Flow**, not a callback
   URL: enable Device Flow in the GitHub App settings, keep
@@ -675,14 +679,14 @@ setup, notarization, verification and publishing steps.
   fetch does not honour proxy settings.
 - The A2A surface is opt-in and fail-closed: `GET /api/a2a/agent-card` (plus
   `/.well-known/agent-card.json` and `/.well-known/agent.json`) is public,
-  while `POST` is JSON-RPC behind a bearer token: `PR_HELPER_GIT_A2A_TOKEN`
+  while `POST` is JSON-RPC behind a bearer token: `REPOGY_A2A_TOKEN`
   (legacy `ZEUS_A2A_TOKEN`) or a Settings-generated token whose SHA-256 hash
   lives in `config.json` (env wins; the plaintext is shown once). Plan mode is
   the default; execute mode enqueues real engine actions and production
   rollback always escalates to the operator.
-  `PR_HELPER_GIT_A2A_ALLOW_INSECURE_ANONYMOUS=1` is honoured only on a
+  `REPOGY_A2A_ALLOW_INSECURE_ANONYMOUS=1` is honoured only on a
   loopback bind. Task storage is in memory (30 min TTL).
-- The AI key lives in `~/.pr-helper-git/config.json` on the server and is
+- The AI key lives in `~/.repogy/config.json` on the server and is
   never echoed back: the config endpoint returns only `hasKey`, so a compromised
   browser session cannot read the credential. The base URL must be a valid
   http(s) URL without embedded credentials; plain `http://` is accepted only
@@ -764,23 +768,23 @@ npm run e2e        # E2E: real loopback server + curl assertions (144 checks)
 `npm run desktop` is macOS-only. Run it after changing `desktop/` or
 `scripts/desktop-build.mjs`; it is not part of the default check loop.
 
-`npm run e2e` starts the server on port 18774 with `PR_HELPER_GIT_DEV=1`
-(legacy `GIT2_DEV`; token `dev-token`) and `PR_HELPER_HOME` pointed at a
-throwaway directory, so it never reads or writes `~/.pr-helper-git`. It builds
+`npm run e2e` starts the server on port 18774 with `REPOGY_DEV=1`
+(legacy `PR_HELPER_GIT_DEV` / `GIT2_DEV`; token `dev-token`) and `REPOGY_HOME` pointed at a
+throwaway directory, so it never reads or writes `~/.repogy`. It builds
 the fixture repositories itself
 and covers auth, repository registration, status/log/refs reads, stage → commit
 → undo, hunk/line-precise staging, branch/tag/stash, grep, compare, reverts,
 merge conflicts (resolve → commit, abort), interactive rebase (drop, conflict →
 abort), push/pull against a bare remote, GitHub proxy guards and the audit
 trail. Flat 1:1 with `e2e/run.sh` in
-`pr-helper-git`.
+`Repogy`.
 
 The same core checks are configured in `.github/workflows/ci.yml` for pushes
 and pull requests targeting `main` and `dev`. CI runs on GitHub; the local
 commands above remain the source of truth for a local checkout.
 
 The route tests spawn a real server on an ephemeral port against a temporary
-Git repository and an isolated `PR_HELPER_HOME`, covering the read/write Git
+Git repository and an isolated `REPOGY_HOME`, covering the read/write Git
 routes, validation failures, rebase/revert-state detection, conflicted revert
 continue/abort, per-file conflict resolution, batch repository pull from a
 local origin, the SSE handshake, audit rotation, server-side audit filtering,

@@ -9,14 +9,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const appName = 'PR Helper Git';
+const appName = 'Repogy';
 // Desktop artifacts live under build/ so `vite build` cannot wipe them.
 const appPath = path.join(root, 'build', `${appName}.app`);
 const releaseDir = path.join(root, 'build', 'release');
 const pkg = JSON.parse(await fsp.readFile(path.join(root, 'package.json'), 'utf8'));
 const version = pkg.version;
 const buildNumber = process.env.BUILD_NUMBER || '1';
-const bundleId = process.env.DESKTOP_BUNDLE_ID || 'local.pr-helper-git';
+const bundleId = process.env.DESKTOP_BUNDLE_ID || 'local.repogy';
 const identity = process.env.APPLE_SIGNING_IDENTITY?.trim() || '';
 const notaryProfile = process.env.APPLE_NOTARY_PROFILE?.trim() || '';
 const skipBuild = process.argv.includes('--skip-build');

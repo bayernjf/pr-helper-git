@@ -64,7 +64,7 @@ export default function WorktreeModal({
     setError('');
     setBusy(w.path);
     try {
-      const res = await lockWorktree(repo, w.path, t('Locked from PR Helper Git'));
+      const res = await lockWorktree(repo, w.path, t('Locked from Repogy'));
       apply(res.worktrees);
       toast(t('Worktree locked'), 'success');
     } catch (err) {

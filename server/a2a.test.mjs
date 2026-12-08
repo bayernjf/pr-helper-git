@@ -51,7 +51,7 @@ import {
 } from './a2a.mjs';
 
 const TOKEN = 'a2a-secret';
-const ENV = { PR_HELPER_GIT_A2A_TOKEN: TOKEN };
+const ENV = { REPOGY_A2A_TOKEN: TOKEN };
 const HEADERS = { host: '127.0.0.1:4789', authorization: `Bearer ${TOKEN}` };
 
 function rpc(method, params, id = 1) {
@@ -83,7 +83,7 @@ describe('agent card', () => {
     });
     expect(result.status).toBe(200);
     expect(result.headers['access-control-allow-origin']).toBe('*');
-    expect(result.json.name).toBe('pr-helper-git');
+    expect(result.json.name).toBe('repogy');
     expect(result.json.url).toBe('http://127.0.0.1:4789/api/a2a/agent-card');
     expect(result.json.skills).toHaveLength(5);
     expect(JSON.stringify(result.json)).not.toContain(TOKEN);
@@ -99,7 +99,7 @@ describe('agent card', () => {
 
   it('builds the same shape from buildAgentCard', () => {
     expect(buildAgentCard({ url: 'http://x/api/a2a/agent-card' })).toMatchObject({
-      name: 'pr-helper-git',
+      name: 'repogy',
       authentication: { schemes: ['bearer'] },
       preferredTransport: 'JSONRPC',
     });
@@ -339,8 +339,8 @@ describe('JSON-RPC', () => {
 
 describe('status route', () => {
   it('reports configuration, card URL and skills', async () => {
-    const previous = process.env.PR_HELPER_GIT_A2A_TOKEN;
-    process.env.PR_HELPER_GIT_A2A_TOKEN = TOKEN;
+    const previous = process.env.REPOGY_A2A_TOKEN;
+    process.env.REPOGY_A2A_TOKEN = TOKEN;
     try {
       const result = await handleA2aAdminRoute({
         method: 'GET',
@@ -352,13 +352,13 @@ describe('status route', () => {
       expect(result.json).toMatchObject({
         configured: true,
         source: 'env',
-        tokenEnv: 'PR_HELPER_GIT_A2A_TOKEN',
+        tokenEnv: 'REPOGY_A2A_TOKEN',
       });
       expect(result.json.skills).toHaveLength(5);
       expect(JSON.stringify(result.json)).not.toContain(TOKEN);
     } finally {
-      if (previous === undefined) delete process.env.PR_HELPER_GIT_A2A_TOKEN;
-      else process.env.PR_HELPER_GIT_A2A_TOKEN = previous;
+      if (previous === undefined) delete process.env.REPOGY_A2A_TOKEN;
+      else process.env.REPOGY_A2A_TOKEN = previous;
     }
   });
 

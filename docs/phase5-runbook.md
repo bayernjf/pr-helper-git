@@ -18,8 +18,8 @@
 **启动影子模式**（本地 server，引擎只观测不执行）：
 
 ```bash
-PR_HELPER_GIT_AUTOMATION=1 PR_HELPER_AUTOMATION_SHADOW=1 npm start
-# 或常驻：编辑 launchd/install.sh 的 AUTOMATION 默认值加 PR_HELPER_AUTOMATION_SHADOW=1
+REPOGY_AUTOMATION=1 REPOGY_AUTOMATION_SHADOW=1 npm start
+# 或常驻：编辑 launchd/install.sh 的 AUTOMATION 默认值加 REPOGY_AUTOMATION_SHADOW=1
 ```
 
 **每天第一件事：同步云端数据**（影子期数据基础设施，D-018）：
@@ -36,8 +36,8 @@ npm run sync:shadow
 `workflow_stages.auto_advance`（D-015）在重建前快照、重建后回填，不会被同步抹掉。
 Supabase pooler 对单条查询约 300 秒即断连（2026-11-15 实测），因此不能用一个
 psql 会话一次导出全表；同步器逐表、500 行分页读取。每次云端读取成功后先写
-`~/.pr-helper-git/shadow-latest.json`（0600，含镜像数据，不得外传），本地写入失败时
-可用 `PR_HELPER_GIT_SHADOW_SNAPSHOT=$HOME/.pr-helper-git/shadow-latest.json npm run sync:shadow -- --snapshot`
+`~/.repogy/shadow-latest.json`（0600，含镜像数据，不得外传），本地写入失败时
+可用 `REPOGY_SHADOW_SNAPSHOT=$HOME/.repogy/shadow-latest.json npm run sync:shadow -- --snapshot`
 直接重试，不必重读云端。云端行可能比本地多列（如 `workflow_stages.id`），写入时按
 本地 `information_schema` 列集投影并打印被丢弃的列名。
 4 张遥测表（`github_webhook_deliveries`、`reconciliation_runs`、
@@ -46,8 +46,8 @@ psql 会话一次导出全表；同步器逐表、500 行分页读取。每次�
 
 **云端连接不稳定时**（Supabase pooler 间歇性断连，2026-11-14 实测）：先用
 `npm run sync:shadow -- --snapshot` 从备份快照做 bootstrap（默认
-`~/000mycodes-backups/pr-helper-git/supabase-export-20261113.json`，可用
-`PR_HELPER_GIT_SHADOW_SNAPSHOT` 覆盖），再用只读 runner 只拉
+`~/000mycodes-backups/repogy/supabase-export-20261113.json`，可用
+`REPOGY_SHADOW_SNAPSHOT` 覆盖），再用只读 runner 只拉
 `id > 本地最大值` 的增量行补到当前。快照 bootstrap 会把 stages 恢复成快照时刻的
 `auto_create/auto_merge`（11-13 为 0/14），因此 bootstrap 后必须补当前
 `workflow_stages`/`workflow_stage_states`，否则影子引擎会以为自动化全关。
@@ -59,13 +59,13 @@ psql 会话一次导出全表；同步器逐表、500 行分页读取。每次�
 本地为 0，等切换日显式开启。重启 4789 后影子日志
 `queued 0 / running 0 / paused 2，trackedWorkflows=14`。
 
-> **代码更新后必须重启 4789 影子服务**（`launchctl kickstart -k gui/$(id -u)/local.pr-helper-git.server`）。
+> **代码更新后必须重启 4789 影子服务**（`launchctl kickstart -k gui/$(id -u)/local.repogy.server`）。
 > launchd 只在进程退出时重读代码；常驻进程会继续跑旧 bundle。D-015 验收就踩过：
 > 服务 16:24 启动，修复提交 17:04，PUT 返回 200 但 DB 没写列。同步完成后重启一次再判定影子结果。
 
 **每天看什么**（自动产出）：
 
-1. 影子日志 `~/.pr-helper-git/automation-shadow.log`（JSONL，每轮 drain/reconcile
+1. 影子日志 `~/.repogy/automation-shadow.log`（JSONL，每轮 drain/reconcile
    观测一行：时间戳、队列 queued/running/paused、tracked workflows）——
    P2-10 的落盘产物，失败路径也落盘（见 flows.test.ts smoke）。
 2. server 日志 `[automation:shadow]` 行。
@@ -87,7 +87,7 @@ shadow = 只读观测，见 server/automation.mjs 注释）——云端 pr-helpe
 
 按序执行，每步可回滚：
 
-1. **本地引擎转执行**：`PR_HELPER_GIT_AUTOMATION=1`（不带 shadow）重启
+1. **本地引擎转执行**：`REPOGY_AUTOMATION=1`（不带 shadow）重启
    `bash launchd/install.sh` 常驻。观察首日 drain 日志无异常。
 2. **移除 GitHub App webhook 订阅**：GitHub → Settings → Applications →
    Installed GitHub Apps → pr-helper → Configure → 删除 Vercel 域名的订阅 URL；
@@ -104,7 +104,7 @@ shadow = 只读观测，见 server/automation.mjs 注释）——云端 pr-helpe
 
 1. 冷备导出（P0-3 脚本重跑一次，取最终增量）
 2. Supabase 项目 → Pause 或 Delete（用户在 Supabase 后台操作）
-3. 本地 Postgres 从此是唯一数据层；备份策略沿用 pr-helper-backup.sh
+3. 本地 Postgres 从此是唯一数据层；备份策略沿用 repogy-backup.sh
 
 ## 完成判定（DoD §10 全勾）
 

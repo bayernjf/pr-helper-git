@@ -5,7 +5,7 @@
 >
 > Local path: `/Users/jiangfeng/000mycodes/bayjf/docs/TEST_REPOS.md`
 >
-> This file is an intentional pointer kept for existing pr-helper-git links and
+> This file is an intentional pointer kept for existing repogy links and
 > older references. Do not add or edit rows here; update the bayjf registry.
 
 ## Iron rule

@@ -8,13 +8,16 @@
 // recovery policy being exhausted. Routine skips/requeues stay log-only.
 //
 // Configuration:
-//   PR_HELPER_GIT_NOTIFY=0            disable notifications entirely
-//   PR_HELPER_GIT_FEISHU_WEBHOOK=…    Feishu incoming webhook URL (optional)
+//   REPOGY_NOTIFY=0            disable notifications entirely
+//   REPOGY_FEISHU_WEBHOOK=…    Feishu incoming webhook URL (optional)
+// Legacy PR_HELPER_GIT_NOTIFY / PR_HELPER_GIT_FEISHU_WEBHOOK are still read.
 
 import { execFile } from 'node:child_process';
 
-const FEISHU_URL = () => process.env.PR_HELPER_GIT_FEISHU_WEBHOOK?.trim() || '';
-const ENABLED = () => process.env.PR_HELPER_GIT_NOTIFY !== '0';
+const FEISHU_URL = () => (process.env.REPOGY_FEISHU_WEBHOOK
+  ?? process.env.PR_HELPER_GIT_FEISHU_WEBHOOK)?.trim() || '';
+const ENABLED = () => (process.env.REPOGY_NOTIFY
+  ?? process.env.PR_HELPER_GIT_NOTIFY) !== '0';
 
 let lastSignature = '';
 let lastSignatureAt = 0;
@@ -75,7 +78,7 @@ export function notifyFromDrainResult(result) {
   for (const failure of failures.slice(0, 5)) {
     const what = typeof failure === 'string' ? failure : failure?.message || JSON.stringify(failure);
     notifyFailure(
-      'pr-helper-git 自动化失败',
+      'Repogy 自动化失败',
       String(what).slice(0, 180),
       `drain-failure|${what}`,
     );
