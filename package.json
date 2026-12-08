@@ -3,6 +3,10 @@
   "private": true,
   "version": "0.3.24",
   "type": "module",
+  "bin": {
+    "repogy": "./bin/repogy.mjs",
+    "repogy-mcp": "./mcp/repogy-mcp.mjs"
+  },
   "engines": {
     "node": ">=22"
   },
@@ -10,6 +14,8 @@
     "dev": "node scripts/dev.mjs",
     "server": "node server/main.mjs",
     "start": "node server/main.mjs",
+    "cli": "node bin/repogy.mjs",
+    "mcp": "node mcp/repogy-mcp.mjs",
     "build": "vite build",
     "desktop": "node scripts/desktop-build.mjs",
     "desktop:dist": "node scripts/desktop-dist.mjs",
