@@ -102,9 +102,9 @@ import { tmpdir } from 'node:os';
 async function shadowLogSmoke() {
   const tmpHome = await (await import('node:fs/promises')).mkdtemp(join(tmpdir(), 'shadow-home-'));
   const out = spawnSync(process.execPath, ['-e', `
-    process.env.PR_HELPER_HOME = ${JSON.stringify(tmpHome)};
+    process.env.REPOGY_HOME = ${JSON.stringify(tmpHome)};
     process.env.PR_HELPER_AUTOMATION_SHADOW = '1';
-    process.env.PR_HELPER_GIT_DATABASE_URL = 'postgres://invalid:invalid@127.0.0.1:1/none';
+    process.env.REPOGY_DATABASE_URL = 'postgres://invalid:invalid@127.0.0.1:1/none';
     import('./server/automation.mjs').then(async (m) => {
       await m.startAutomation();
       setTimeout(() => process.exit(0), 4000);

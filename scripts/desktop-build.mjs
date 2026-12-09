@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const appName = 'PR Helper Git';
+const appName = 'Repogy';
 // The .app lives under build/ (not dist/) so `vite build` — which empties its
 // outDir — cannot delete the assembled bundle.
 const outApp = path.join(root, 'build', `${appName}.app`);
@@ -32,7 +32,7 @@ if (!buildCommit) {
     // Source archives and non-git builds can omit the commit marker.
   }
 }
-const bundleId = process.env.DESKTOP_BUNDLE_ID || 'local.pr-helper-git';
+const bundleId = process.env.DESKTOP_BUNDLE_ID || 'local.repogy';
 const bundleNode = process.env.BUNDLE_NODE === '1';
 const nodeVersion = process.env.NODE_BUNDLE_VERSION || '22.23.5';
 const nodeArch = process.arch === 'arm64' ? 'arm64' : 'x64';

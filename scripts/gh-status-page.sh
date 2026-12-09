@@ -116,7 +116,7 @@ cat > "$output" <<HTML
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>PR Helper · 仓库状态</title>
+<title>Repogy · 仓库状态</title>
 ${meta_refresh}
 <style>
 :root { --bg:#0f1115; --card:#171a21; --line:#262b36; --text:#e8eaed; --muted:#8b93a1; --ok:#2ea86b; --fail:#e5484d; --pending:#d29922; --open:#4c8dff; }
@@ -140,7 +140,7 @@ a.refresh { display:inline-block; margin-top:12px; color:var(--open); text-decor
 </style>
 </head>
 <body>
-<header><h1>PR Helper · 仓库状态</h1><p class="updated">生成于 ${generated_at} · <a class="refresh" href="javascript:location.reload()">手动刷新</a></p></header>
+<header><h1>Repogy · 仓库状态</h1><p class="updated">生成于 ${generated_at} · <a class="refresh" href="javascript:location.reload()">手动刷新</a></p></header>
 <div class="repos">${cards}</div>
 </body>
 </html>

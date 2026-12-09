@@ -1,5 +1,5 @@
 // Route-level HTTP tests. A real server is spawned against an isolated
-// PR_HELPER_HOME and a temporary Git repository, so the tests exercise the
+// REPOGY_HOME and a temporary Git repository, so the tests exercise the
 // full stack: HTTP parsing, validation, git invocation and JSON responses.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { execFileSync, spawn } from 'node:child_process';
@@ -171,13 +171,15 @@ beforeAll(async () => {
   git(['commit', '-m', 'merge main'], mergeDir);
 
   await new Promise((resolve, reject) => {
-    const env = { ...process.env, GIT2_DEV: '1', PR_HELPER_HOME: homeDir };
+    const env = { ...process.env, GIT2_DEV: '1', REPOGY_HOME: homeDir };
     // Keep the throwaway server deterministic even when the developer shell
     // exports credentials used by the new OAuth/A2A assertions.
     for (const name of [
       'GITHUB_APP_CLIENT_ID',
+      'REPOGY_A2A_TOKEN',
       'PR_HELPER_GIT_A2A_TOKEN',
       'ZEUS_A2A_TOKEN',
+      'REPOGY_A2A_ALLOW_INSECURE_ANONYMOUS',
       'PR_HELPER_GIT_A2A_ALLOW_INSECURE_ANONYMOUS',
     ]) delete env[name];
     serverProc = spawn(process.execPath, [serverPath, '--port=0'], { env });
@@ -1166,13 +1168,13 @@ describe('pull request checkout', () => {
 
 describe('github remote parsing', () => {
   it('recognises the HTTPS, SSH and ssh:// forms used by the desktop app', () => {
-    expect(githubRepositoryFromRemote('https://github.com/bayernjf/pr-helper-git.git')).toBe('bayernjf/pr-helper-git');
-    expect(githubRepositoryFromRemote('git@github.com:bayernjf/pr-helper-git.git')).toBe('bayernjf/pr-helper-git');
-    expect(githubRepositoryFromRemote('ssh://git@github.com/bayernjf/pr-helper-git')).toBe('bayernjf/pr-helper-git');
+    expect(githubRepositoryFromRemote('https://github.com/bayernjf/repogy.git')).toBe('bayernjf/repogy');
+    expect(githubRepositoryFromRemote('git@github.com:bayernjf/repogy.git')).toBe('bayernjf/repogy');
+    expect(githubRepositoryFromRemote('ssh://git@github.com/bayernjf/repogy')).toBe('bayernjf/repogy');
   });
 
   it('returns null for non-GitHub or malformed remotes', () => {
-    expect(githubRepositoryFromRemote('https://gitlab.com/bayernjf/pr-helper-git.git')).toBeNull();
+    expect(githubRepositoryFromRemote('https://gitlab.com/bayernjf/repogy.git')).toBeNull();
     expect(githubRepositoryFromRemote('')).toBeNull();
     expect(githubRepositoryFromRemote(undefined)).toBeNull();
   });
@@ -1299,7 +1301,7 @@ describe('audit log endpoint and retention', () => {
   it('rotates the file once the size threshold is crossed', async () => {
     // The isolated audit path is built from the server's home dir; never use
     // the test process's configPaths(), which would resolve the real home when
-    // PR_HELPER_HOME is not set in the vitest process.
+    // REPOGY_HOME is not set in the vitest process.
     const auditFile = path.join(homeDir, 'audit.log');
     // Seed a valid JSONL file larger than the rotation threshold.
     const line = JSON.stringify({ at: new Date().toISOString(), action: 'seed' });
@@ -1710,7 +1712,7 @@ describe('GitHub Device Flow and A2A surfaces', () => {
     expect(card.status).toBe(200);
     expect(card.headers.get('access-control-allow-origin')).toBe('*');
     const body = await card.json();
-    expect(body.name).toBe('pr-helper-git');
+    expect(body.name).toBe('repogy');
     expect(body.skills).toHaveLength(5);
 
     expect((await bare('/.well-known/agent-card.json')).status).toBe(200);

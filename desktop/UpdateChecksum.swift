@@ -9,7 +9,7 @@ func githubSanitized(_ name: String) -> String {
 
 // Extracts the SHA-256 hex digest for a given filename from a SHA256SUMS
 // listing. Lines look like "<64-hex>  <basename>", and the filename may itself
-// contain spaces (e.g. "PR Helper Git-0.3.0-macos.dmg"), so the split happens
+// contain spaces (e.g. "Repogy-0.3.0-macos.dmg"), so the split happens
 // on the first run of whitespace, never on every space.
 func sha256Entry(for filename: String, in sums: String) -> String? {
     let wanted = githubSanitized(filename)

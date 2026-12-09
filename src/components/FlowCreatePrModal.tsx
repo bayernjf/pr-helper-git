@@ -4,6 +4,7 @@ import { useActiveRepo, usePreferences, useRepoRefs } from '../app-state/hooks';
 import { useAppToast } from '../app-state/toast';
 import { useEscape } from '../hooks/use-escape';
 import { errorDetail, errorMessage } from '../lib/errors';
+import { STORAGE_KEYS } from '../lib/storage-keys';
 import { t, tp } from '../i18n';
 import { IconX } from './icons';
 
@@ -26,7 +27,7 @@ export default function FlowCreatePrModal({ repository, source, target, onClose,
   const { remote } = useRepoRefs();
   const toast = useAppToast();
   useEscape(onClose);
-  const draftKey = `pr-helper-git:flow-pr-draft:${repository}:${source}:${target}`;
+  const draftKey = STORAGE_KEYS.flowPrDraft(`${repository}:${source}:${target}`);
   const restored = useMemo(() => {
     try {
       const parsed = JSON.parse(localStorage.getItem(draftKey) ?? 'null') as { title?: string; body?: string } | null;

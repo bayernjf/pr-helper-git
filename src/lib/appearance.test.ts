@@ -22,10 +22,10 @@ describe('appearance preferences', () => {
   });
 
   it('accepts only known theme and accent values', () => {
-    localStorage.setItem('pr-helper-git:prefs', JSON.stringify({ theme: 'light', accent: 'rose' }));
+    localStorage.setItem('repogy:prefs', JSON.stringify({ theme: 'light', accent: 'rose' }));
     expect(getThemeMode()).toBe('light');
     expect(getAccent()).toBe('rose');
-    localStorage.setItem('pr-helper-git:prefs', JSON.stringify({ theme: 'bogus', accent: 'bogus' }));
+    localStorage.setItem('repogy:prefs', JSON.stringify({ theme: 'bogus', accent: 'bogus' }));
     expect(getThemeMode()).toBe('dark');
     expect(getAccent()).toBe('blue');
     expect(ACCENTS).toEqual(['blue', 'rose', 'forest', 'amber', 'teal', 'crimson', 'indigo']);

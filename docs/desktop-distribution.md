@@ -9,11 +9,11 @@ covers the optional path from a local `.app` to a signed, notarized release.
 `npm run desktop:dist` runs the desktop build, then writes artifacts under
 `build/release/`:
 
-- `PR Helper Git-<version>-macos.zip` — zipped `.app` for direct download;
-- `PR Helper Git-<version>-macos.dmg` — disk image;
+- `Repogy-<version>-macos.zip` — zipped `.app` for direct download;
+- `Repogy-<version>-macos.dmg` — disk image;
 - `SHA256SUMS` — SHA-256 for both artifacts.
 
-The default bundle id is `local.pr-helper-git`. That is intentional for a
+The default bundle id is `local.repogy`. That is intentional for a
 local-only build: changing it creates a different app container, so the
 `WKWebView` localStorage preferences and saved window frame do not carry over.
 
@@ -67,7 +67,7 @@ security find-identity -v -p codesigning
 Store notary credentials once:
 
 ```bash
-xcrun notarytool store-credentials "pr-helper-git" \
+xcrun notarytool store-credentials "repogy" \
   --apple-id "you@example.com" \
   --team-id "TEAMID" \
   --password "app-specific-password"
@@ -76,9 +76,9 @@ xcrun notarytool store-credentials "pr-helper-git" \
 Build with a distribution bundle id and signing identity:
 
 ```bash
-DESKTOP_BUNDLE_ID=com.bayernjf.pr-helper-git \
+DESKTOP_BUNDLE_ID=com.bayernjf.repogy \
 APPLE_SIGNING_IDENTITY="Developer ID Application: Your Name (TEAMID)" \
-APPLE_NOTARY_PROFILE=pr-helper-git \
+APPLE_NOTARY_PROFILE=repogy \
 BUILD_NUMBER="$(git rev-list --count HEAD)" \
 npm run desktop:dist
 ```
@@ -106,12 +106,12 @@ signed but not notarized; the script says so explicitly.
 ```bash
 npm run desktop:native-test
 npm run desktop:smoke
-codesign --verify --deep --strict --verbose=2 "build/PR Helper Git.app"
-otool -l "build/PR Helper Git.app/Contents/MacOS/PR Helper Git" | grep -A2 LC_BUILD_VERSION
-xcrun stapler validate "build/PR Helper Git.app"
-spctl -a -vv "build/PR Helper Git.app"
-unzip -t "build/release/PR Helper Git-<version>-macos.zip"
-hdiutil verify "build/release/PR Helper Git-<version>-macos.dmg"
+codesign --verify --deep --strict --verbose=2 "build/Repogy.app"
+otool -l "build/Repogy.app/Contents/MacOS/Repogy" | grep -A2 LC_BUILD_VERSION
+xcrun stapler validate "build/Repogy.app"
+spctl -a -vv "build/Repogy.app"
+unzip -t "build/release/Repogy-<version>-macos.zip"
+hdiutil verify "build/release/Repogy-<version>-macos.dmg"
 (cd build/release && shasum -a 256 -c SHA256SUMS)
 ```
 

@@ -22,11 +22,13 @@ const DRAIN_INTERVAL_MS = 2 * 60_000;
 const RECONCILE_INTERVAL_MS = 5 * 60_000;
 const RETENTION_INTERVAL_MS = 24 * 60 * 60_000;
 
-let shadowMode = process.env.PR_HELPER_AUTOMATION_SHADOW === '1';
+let shadowMode = (process.env.REPOGY_AUTOMATION_SHADOW
+  ?? process.env.PR_HELPER_AUTOMATION_SHADOW) === '1';
 let timers = [];
 
 function databaseUrl() {
-  return process.env.PR_HELPER_GIT_DATABASE_URL
+  return process.env.REPOGY_DATABASE_URL
+    || process.env.PR_HELPER_GIT_DATABASE_URL
     || 'postgres://postgres:localdev@127.0.0.1:54329/pr_helper';
 }
 
@@ -40,7 +42,7 @@ export function setShadowMode(on) { shadowMode = !!on; }
 /** Reconcile one repository immediately after a local push, so the 5-minute cron is a fallback
  * rather than the primary trigger. Only active when the automation engine is enabled. */
 export async function reconcileRepositoryNow(repository) {
-  if (shadowMode || process.env.PR_HELPER_GIT_AUTOMATION !== '1' || !repository) return null;
+  if (shadowMode || (process.env.REPOGY_AUTOMATION ?? process.env.PR_HELPER_GIT_AUTOMATION) !== '1' || !repository) return null;
   try {
     return await store.reconcileRealtime(environment(), { repository, eventName: 'local-push' }, 'manual');
   } catch (err) {
@@ -139,10 +141,12 @@ async function shadowObserve(kind) {
   }
 }
 
-/** JSONL shadow log under the data dir (PR_HELPER_HOME override respected). */
+/** JSONL shadow log under the data dir (REPOGY_HOME override respected). */
 function appendShadowLog(observation) {
   try {
-    const dir = process.env.PR_HELPER_HOME || path.join(os.homedir(), '.pr-helper-git');
+    const dir = process.env.REPOGY_HOME
+      || process.env.PR_HELPER_HOME
+      || path.join(os.homedir(), '.repogy');
     mkdirSync(dir, { recursive: true });
     appendFileSync(path.join(dir, 'automation-shadow.log'), `${JSON.stringify(observation)}\n`);
   } catch (err) {

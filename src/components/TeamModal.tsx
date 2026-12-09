@@ -94,7 +94,7 @@ export default function TeamModal({ onClose }: { onClose: () => void }) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'pr-helper-git-team.json';
+      a.download = 'repogy-team.json';
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {

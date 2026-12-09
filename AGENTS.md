@@ -7,7 +7,8 @@ wins; otherwise this file is the default contract.
 
 ## Project
 
-`pr-helper-git` is a local-first Git and GitHub PR workbench:
+`Repogy` is a local-first Git and GitHub PR workbench, renamed from
+`pr-helper-git` on 2026-12-08:
 
 - React 19 + TypeScript client, built by Vite.
 - Node.js built-in `http` server; runtime npm dependencies are `postgres` and
@@ -20,7 +21,7 @@ wins; otherwise this file is the default contract.
 
 ## Non-negotiables
 
-- Work only inside `/Users/jiangfeng/000mycodes/pr-helper-git` and the backup
+- Work only inside `/Users/jiangfeng/000mycodes/repogy` and the backup
   root `/Users/jiangfeng/000mycodes-backups`.
 - Long-lived branches are `main` (production) and `dev` (work). Do not create
   feature branches unless the user asks. Commit on `dev`; integrate through a
@@ -46,7 +47,7 @@ wins; otherwise this file is the default contract.
     must never take over GitHub write credentials, which stay with the
     PAT/engine path (D-006-v2/v3);
   - **A2A**: an opt-in, fail-closed machine surface behind
-    `PR_HELPER_GIT_A2A_TOKEN` (legacy `ZEUS_A2A_TOKEN`) or a Settings-generated
+    `REPOGY_A2A_TOKEN` (legacy `PR_HELPER_GIT_A2A_TOKEN` / `ZEUS_A2A_TOKEN`) or a Settings-generated
     token whose SHA-256 hash lives in `config.json` (env wins; the plaintext is
     shown once). Plan mode is the default; execute mode may enqueue engine
     actions; production rollback always escalates to the operator (D-021);
@@ -60,7 +61,7 @@ wins; otherwise this file is the default contract.
     missing directory is pruned, never deleted. Submodule writes and GPG
     signing remain prohibited.
   - **Deployment gates for managed repositories are in scope** (D-002-v2):
-    pr-helper-git itself is not deployed to Cloudflare/Vercel and must not
+    Repogy itself is not deployed to Cloudflare/Vercel and must not
     require their APIs; but it still tracks the managed repository's GitHub
     Actions deployment runs, health URL, failure summary and confirmed rollback.
     "The product does not go to production" must never be read as "it does not
@@ -71,9 +72,9 @@ wins; otherwise this file is the default contract.
   remote fixtures, local table for working trees); the registry is the
   single source of truth, and newly approved repos are registered there
   before use.
-- Runtime names are `~/.pr-helper-git`, localStorage `pr-helper-git:*`,
-  cookie `pr_helper_git_token`, env `PR_HELPER_GIT_*`. Legacy `GIT2_*` names
-  remain as compatibility fallbacks; never remove them without a migration
+- Runtime names are `~/.repogy`, localStorage `repogy:*`,
+  cookie `repogy_token`, env `REPOGY_*`. Legacy `PR_HELPER_GIT_*` and
+  `GIT2_*` names remain as compatibility fallbacks; never remove them without a migration
   and an explicit user decision.
 - Never print, log, or commit tokens, PATs, AI keys, cookie values, or
   `config.json` contents. Backups must redact secret-shaped fields.
@@ -98,7 +99,11 @@ server/                 Node HTTP server and Git/GitHub routes
   github-oauth.mjs      GitHub App Device Flow connection (identity/discovery only)
   github-http.mjs       proxy-aware client for the github.com OAuth endpoints
   a2a.mjs               Agent Card + JSON-RPC task surface (opt-in, fail-closed)
+  runtime.mjs           persisted instance token + runtime discovery file
+  client-api.mjs        shared local API client for CLI/MCP
   workflows-store.mjs   bundled pr-helper automation engine (frozen source transform)
+bin/repogy.mjs          local CLI (read-only commands + phone bridge)
+mcp/repogy-mcp.mjs      read-only MCP stdio adapter
 e2e/run.sh              curl-driven E2E against a throwaway server
 scripts/                dev launcher, desktop build, migration tooling
 launchd/                persistent LaunchAgent install/uninstall (P2-9)
@@ -116,12 +121,14 @@ CHANGELOG.md            user-visible changes per release
 npm ci                    # reproducible install (Node 22, see .nvmrc)
 npm run dev               # Vite :5173 + API :4789
 npm start                 # production-style single-port server
+npm run cli -- repos --json  # local CLI (also health/status/log/diff/flows/phone)
+npm run mcp               # read-only MCP stdio adapter
 
 npm run lint              # tsc --noEmit
 npm run typecheck:server  # checkJs over server/*.mjs
 npm test                  # Vitest unit + route tests
 npm run build             # production build into dist/
-npm run desktop           # macOS-only: build build/PR Helper Git.app
+npm run desktop           # macOS-only: build build/Repogy.app
 BUNDLE_NODE=1 npm run desktop # same app with official Node 22 inside
 npm run desktop:native-test # macOS-only: pure Swift download-path tests (no GUI)
 npm run desktop:smoke     # verify the assembled bundle without launching it
@@ -142,8 +149,8 @@ Desktop gate (macOS only, when `desktop/` or the build script changes):
 npm run desktop:native-test
 npm run desktop
 npm run desktop:smoke
-plutil -p "build/PR Helper Git.app/Contents/Info.plist" | grep CFBundleShortVersionString
-otool -l "build/PR Helper Git.app/Contents/MacOS/PR Helper Git" | grep -A2 LC_BUILD_VERSION
+plutil -p "build/Repogy.app/Contents/Info.plist" | grep CFBundleShortVersionString
+otool -l "build/Repogy.app/Contents/MacOS/Repogy" | grep -A2 LC_BUILD_VERSION
 ```
 
 The macOS CI job runs `desktop:native-test`, `BUNDLE_NODE=1 desktop:dist`,
@@ -157,8 +164,8 @@ Before publishing a desktop build, run `npm run desktop:dist` and verify the
 artifacts and checksums. Signing/notarization env vars and certificate setup
 are documented in `docs/desktop-distribution.md`.
 
-E2E uses port `18774`, token `dev-token`, and an isolated `PR_HELPER_HOME`;
-it never reads or writes `~/.pr-helper-git`.
+E2E uses port `18774`, token `dev-token`, and an isolated `REPOGY_HOME`;
+it never reads or writes `~/.repogy`.
 
 ## Workflow
 
@@ -203,13 +210,13 @@ it never reads or writes `~/.pr-helper-git`.
 4. `npm run release:publish`：从 `origin/main` 找到
    `chore(release): X.Y.Z` 提交，把 **annotated** tag 打在该提交上（不是
    merge commit），推送 tag，`gh release create`，上传
-   `build/release/PR Helper Git-X.Y.Z-macos.dmg`、`...-macos.zip` 与
+   `build/release/Repogy-X.Y.Z-macos.dmg`、`...-macos.zip` 与
    `build/release/SHA256SUMS`，最后读取 Release 资产清单确认三件齐全。
    先用 `--dry-run` 可只打印将执行的 tag/资产动作。
 5. `npm run release:status` 只读核对：包版本、本地/远端 tag、latest
    Release 及其资产。latest 必须指向 `vX.Y.Z` 且含 dmg/zip/SHA256SUMS。
    应用内 **Check for Updates…** 读取 `releases/latest`，按
-   `PR Helper Git-X.Y.Z-macos.dmg`（GitHub 会把空格转成点）找资产并用
+   `Repogy-X.Y.Z-macos.dmg`（GitHub 会把空格转成点）找资产并用
    SHA256SUMS 校验；只有 tag 没有 Release，或 Release 缺 dmg/zip/sums，
    应用会报 "ahead of the latest release" / "Update check failed: asset is
    missing"（0.3.21 当天漏过资产，v0.3.22/v0.3.23 漏过整个 Release）。
@@ -218,7 +225,7 @@ it never reads or writes `~/.pr-helper-git`.
    heads 含 `main`、`dev` 和新 tag：
 
    ```bash
-   bash /Users/jiangfeng/000mycodes-backups/pr-helper-backup.sh
+   bash /Users/jiangfeng/000mycodes-backups/repogy-backup.sh
    git bundle list-heads <latest.bundle> | grep -E 'refs/heads/(main|dev)|refs/tags/vX.Y.Z'
    ```
 
@@ -235,9 +242,9 @@ it never reads or writes `~/.pr-helper-git`.
 
 ## Verification baseline
 
-As of 0.3.21 (2026-11-28):
+As of 0.3.24 + Repogy rename (2026-12-08):
 
-- unit/route tests: **1245 tests / 73 files** (includes the migrated pr-helper
+- unit/route tests: **1271 tests / 80 files** (includes the migrated pr-helper
   engine test nets: 434 store invariants in `server/workflows-store.test.ts, server/ci-health.test.mjs`,
   workflow-rows / github-api / ai-credentials suites in `server/`, 143
   automation domain tests plus 13 flow-board semantics tests and 3 editor
@@ -278,8 +285,9 @@ Update these numbers when the baseline changes. Historical numbers in
 
 ## Desktop compatibility
 
-The shell sets `PR_HELPER_GIT_DESKTOP=1` and the legacy `GIT2_DESKTOP=1`, and
-accepts both `PR_HELPER_GIT_READY` and legacy `GIT2_READY`. The server still
+The shell sets `REPOGY_DESKTOP=1` plus the legacy `PR_HELPER_GIT_DESKTOP`
+and `GIT2_DESKTOP` aliases, and accepts `REPOGY_READY` plus the legacy
+`PR_HELPER_GIT_READY` and `GIT2_READY` lines. The server still
 accepts the legacy environment name. Do not remove either side of this
 compatibility bridge without a migration and an explicit user decision.
 
@@ -289,7 +297,7 @@ external-link handling, but registration/feature flows stay in the web UI.
 After changing `desktop/` or `scripts/desktop-build.mjs`, run
 `npm run desktop` and verify the bundle version matches `package.json`.
 `DESKTOP_BUNDLE_ID` is for distribution builds; do not change the local
-default `local.pr-helper-git` without an explicit user decision, because it
+default `local.repogy` without an explicit user decision, because it
 changes the app container and preferences.
 
 ## 全局文档与 Git 规范

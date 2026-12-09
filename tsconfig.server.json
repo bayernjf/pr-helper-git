@@ -9,6 +9,6 @@
     "moduleResolution": "NodeNext",
     "types": ["node"]
   },
-  "include": ["server/**/*.mjs"],
-  "exclude": ["server/**/*.test.mjs"]
+  "include": ["server/**/*.mjs", "bin/**/*.mjs", "mcp/**/*.mjs"],
+  "exclude": ["server/**/*.test.mjs", "bin/**/*.test.mjs", "mcp/**/*.test.mjs"]
 }

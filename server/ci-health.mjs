@@ -1,4 +1,4 @@
-// Read-only PR CI health aggregation for pr-helper-git.
+// Read-only PR CI health aggregation for Repogy.
 //
 // The production pr-helper automation engine is deliberately NOT involved:
 // this module scans the GitHub repositories the instance owner can access,
@@ -384,7 +384,7 @@ async function requestJson(url, pat, init = {}) {
         Accept: 'application/vnd.github+json',
         Authorization: `Bearer ${pat}`,
         'X-GitHub-Api-Version': '2022-11-28',
-        'user-agent': 'pr-helper-git',
+        'user-agent': 'Repogy',
         ...(init.headers || {}),
       },
     });

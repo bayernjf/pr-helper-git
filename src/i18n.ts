@@ -91,7 +91,7 @@ export const ZH: Record<string, string> = {
   '{wip} uncommitted files ({staged} staged, {unstaged} modified, {untracked} untracked)': '{wip} 个未提交文件（已暂存 {staged}，已修改 {unstaged}，未跟踪 {untracked}）',
   'Cycle diff font size': '切换 diff 字号',
   'Server-side PAT': '服务端存放的 PAT',
-  'Alternative to the browser storage above: the token is kept in ~/.pr-helper-git/config.json (0700 dir / 0600 files), never returned to this page, and injected into GitHub calls server-side when the browser sends none. Preferred when this machine is shared.': '上面浏览器存储的替代方案：token 保存在 ~/.pr-helper-git/config.json（目录 0700 / 文件 0600），从不回传本页，浏览器不带 PAT 时由服务端注入 GitHub 调用。多人共用这台机器时推荐。',
+  'Alternative to the browser storage above: the token is kept in ~/.repogy/config.json (0700 dir / 0600 files), never returned to this page, and injected into GitHub calls server-side when the browser sends none. Preferred when this machine is shared.': '上面浏览器存储的替代方案：token 保存在 ~/.repogy/config.json（目录 0700 / 文件 0600），从不回传本页，浏览器不带 PAT 时由服务端注入 GitHub 调用。多人共用这台机器时推荐。',
   'Server-side PAT and AI settings are managed by the owner. Your browser PAT above still works for GitHub calls.': '服务端 PAT 与 AI 配置由 owner 管理；上方浏览器 PAT 仍可用于 GitHub 调用。',
   'A server-side PAT is stored': '已存有服务端 PAT',
   'Store on server': '存到服务端',
@@ -187,7 +187,7 @@ export const ZH: Record<string, string> = {
   'No files are deleted. A missing directory must be restored from a backup or recreated; a live directory can be re-added as a worktree.': '不会删除任何文件。丢失的目录需从备份恢复或重建；仍存在的目录可重新添加为工作树。',
   'Prune': '清理',
   'Pruned {count} worktree(s)': '已清理 {count} 个工作树',
-  'Locked from PR Helper Git': '由 PR Helper Git 锁定',
+  'Locked from Repogy': '由 Repogy 锁定',
   'detached': '游离 HEAD',
   'locked': '已锁定',
   'prunable': '可清理',
@@ -804,7 +804,7 @@ export const ZH: Record<string, string> = {
     "此操作需要管理员权限（admin）。请让 owner 在“团队”里把你的角色提升为 admin，或改用 owner 账号登录。",
   "Repository management requires an admin account. Ask the owner to promote you in Team, or switch to the owner account.":
     "仓库管理需要管理员权限（admin）。请让 owner 在“团队”里提升你的角色，或改用 owner 账号。",
-  "Any OpenAI-compatible endpoint. The key is stored server-side in ~/.pr-helper-git/config.json (never returned to this page) and is used to draft commit messages and pull-request descriptions.": "任意兼容 OpenAI 的接口。API Key 保存在服务端的 ~/.pr-helper-git/config.json（不会回传到本页），用于生成提交信息与 PR 描述。",
+  "Any OpenAI-compatible endpoint. The key is stored server-side in ~/.repogy/config.json (never returned to this page) and is used to draft commit messages and pull-request descriptions.": "任意兼容 OpenAI 的接口。API Key 保存在服务端的 ~/.repogy/config.json（不会回传到本页），用于生成提交信息与 PR 描述。",
   "Token for": "Token（用户",
   " — shown once. They sign in by opening": "）只显示这一次。对方打开",
   " on this server.": " 即可登录本服务。",
@@ -1141,7 +1141,7 @@ export const ZH: Record<string, string> = {
   'Re-derive gates from the repository workflows': '按仓库工作流重新推导门禁',
   'Cannot sync while Actions workflows are unavailable': 'Actions 工作流不可用时无法同步',
   'sync gates': '同步门禁',
-  'Track the managed repository’s GitHub Actions deployments. The provider is only a label; pr-helper-git itself is not deployed to Vercel or Cloudflare.': '跟踪被管理仓库的 GitHub Actions 部署。provider 只是标签；pr-helper-git 自身不部署到 Vercel 或 Cloudflare。',
+  'Track the managed repository’s GitHub Actions deployments. The provider is only a label; Repogy itself is not deployed to Vercel or Cloudflare.': '跟踪被管理仓库的 GitHub Actions 部署。provider 只是标签；Repogy 自身不部署到 Vercel 或 Cloudflare。',
   'edit': '编辑',
   'remove': '移除',
   'No deployment gates configured': '尚未配置部署门禁',
@@ -1163,7 +1163,7 @@ export const ZH: Record<string, string> = {
   'health check path': '健康检查路径',
   'Optional. Must start with / and is probed after a successful deployment.': '可选。必须以 / 开头，部署成功后探测。',
   'rollback workflow': '回滚工作流',
-  'Optional. The managed repository must already contain this workflow; pr-helper-git dispatches it.': '可选。被管理仓库必须已存在该工作流；由 pr-helper-git 触发。',
+  'Optional. The managed repository must already contain this workflow; Repogy dispatches it.': '可选。被管理仓库必须已存在该工作流；由 Repogy 触发。',
   'add gate': '添加门禁',
   'save gate': '保存门禁',
   'No deployment gates configured for this flow': '该流程尚未配置部署门禁',
@@ -1270,15 +1270,15 @@ export const ZH: Record<string, string> = {
   'Open GitHub': '打开 GitHub',
   'Waiting for authorization…': '等待授权…',
   'Connect GitHub': '连接 GitHub',
-  'Set GITHUB_APP_CLIENT_ID in ~/.pr-helper-git/credentials.env, then restart the server.':
-    '在 ~/.pr-helper-git/credentials.env 设置 GITHUB_APP_CLIENT_ID，然后重启服务。',
+  'Set GITHUB_APP_CLIENT_ID in ~/.repogy/credentials.env, then restart the server.':
+    '在 ~/.repogy/credentials.env 设置 GITHUB_APP_CLIENT_ID，然后重启服务。',
   'GitHub authorization did not complete. Try again.': 'GitHub 授权未完成，请重试。',
   'GitHub account disconnected': 'GitHub 账号已断开',
   'A2A / Agent Card': 'A2A / Agent Card',
   'A2A is enabled for bearer-token clients. Plan mode is the default; execute mode enqueues real automation actions.':
     'A2A 已启用（Bearer Token 客户端）。默认 plan 模式；execute 模式会入队真实自动化动作。',
-  'A2A is disabled until PR_HELPER_GIT_A2A_TOKEN is set in ~/.pr-helper-git/credentials.env.':
-    'A2A 未启用：需在 ~/.pr-helper-git/credentials.env 设置 PR_HELPER_GIT_A2A_TOKEN。',
+  'A2A is disabled until REPOGY_A2A_TOKEN is set in ~/.repogy/credentials.env.':
+    'A2A 未启用：需在 ~/.repogy/credentials.env 设置 REPOGY_A2A_TOKEN。',
   'Agent card': 'Agent Card',
   'Agent card URL copied': 'Agent Card 地址已复制',
   'Skills': '技能',
@@ -1296,8 +1296,8 @@ export const ZH: Record<string, string> = {
   'No A2A token configured yet.': '尚未配置 A2A Token。',
   'Token hint': 'Token 提示',
   'A2A token copied': 'A2A Token 已复制',
-  'A2A is disabled until you generate a token or set PR_HELPER_GIT_A2A_TOKEN in ~/.pr-helper-git/credentials.env.':
-    'A2A 未启用：请生成 Token，或在 ~/.pr-helper-git/credentials.env 设置 PR_HELPER_GIT_A2A_TOKEN。',
+  'A2A is disabled until you generate a token or set REPOGY_A2A_TOKEN in ~/.repogy/credentials.env.':
+    'A2A 未启用：请生成 Token，或在 ~/.repogy/credentials.env 设置 REPOGY_A2A_TOKEN。',
   'CI Health': 'CI 健康',
   'Default branch HEAD': '默认分支 HEAD',
   'PR-level CI pass rate across GitHub repositories owned by this account. Read-only; post-merge CI is reported separately.':

@@ -15,10 +15,10 @@ struct DownloadDestinationTest {
             }
         }
 
-        try touch("pr-helper-git-team.json")
-        try touch("pr-helper-git-team-2.json")
-        let suffixed = availableDownloadURL(filename: "pr-helper-git-team.json", directory: dir)
-        guard suffixed.lastPathComponent == "pr-helper-git-team-3.json" else {
+        try touch("repogy-team.json")
+        try touch("repogy-team-2.json")
+        let suffixed = availableDownloadURL(filename: "repogy-team.json", directory: dir)
+        guard suffixed.lastPathComponent == "repogy-team-3.json" else {
             fatalError("expected -3 suffix, got \(suffixed.lastPathComponent)")
         }
 
@@ -55,21 +55,22 @@ struct DownloadDestinationTest {
         // SHA256SUMS parsing: the filename may contain spaces, so the digest
         // must still resolve against the full name, not the first word.
         let sums = """
-        0695a27d9cb3443c1e4add6e0780e86b06e5441ad8cd825f2cf3e492b8bdc2e9  PR Helper Git-0.3.0-macos.zip
-        03ca392f742fce41edf0908b05277dbc46fc52359d42ae43d4a52a0c07a86489  PR Helper Git-0.3.0-macos.dmg
+        0695a27d9cb3443c1e4add6e0780e86b06e5441ad8cd825f2cf3e492b8bdc2e9  Repogy-0.3.0-macos.zip
+        03ca392f742fce41edf0908b05277dbc46fc52359d42ae43d4a52a0c07a86489  Repogy-0.3.0-macos.dmg
+        03ca392f742fce41edf0908b05277dbc46fc52359d42ae43d4a52a0c07a86489  Repogy Beta-0.3.0-macos.dmg
         """
-        guard sha256Entry(for: "PR Helper Git-0.3.0-macos.dmg", in: sums)
+        guard sha256Entry(for: "Repogy-0.3.0-macos.dmg", in: sums)
             == "03ca392f742fce41edf0908b05277dbc46fc52359d42ae43d4a52a0c07a86489" else {
             fatalError("expected checksum lookup to handle a spaced filename")
         }
-        guard sha256Entry(for: "PR Helper Git-0.3.0-macos.zip", in: sums)
+        guard sha256Entry(for: "Repogy-0.3.0-macos.zip", in: sums)
             == "0695a27d9cb3443c1e4add6e0780e86b06e5441ad8cd825f2cf3e492b8bdc2e9" else {
             fatalError("expected the zip checksum to resolve too")
         }
         guard sha256Entry(for: "missing.dmg", in: sums) == nil else {
             fatalError("expected a missing file to return no checksum")
         }
-        guard sha256Entry(for: "PR.Helper.Git-0.3.0-macos.dmg", in: sums)
+        guard sha256Entry(for: "Repogy.Beta-0.3.0-macos.dmg", in: sums)
             == "03ca392f742fce41edf0908b05277dbc46fc52359d42ae43d4a52a0c07a86489" else {
             fatalError("expected GitHub's dot-sanitized asset name to resolve against a spaced SHA256SUMS entry")
         }

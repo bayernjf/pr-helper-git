@@ -2,9 +2,11 @@
 // under one key so independent preferences do not collide; malformed stored
 // data falls back to defaults rather than crashing the app.
 //
-// 2026-11-12: key renamed from `git2-prefs` to `pr-helper-git:prefs`; the
-// migration in src/lib/storage-keys.ts runs once on app boot.
-const PREFS_KEY = 'pr-helper-git:prefs';
+// 2026-12-08: key renamed from `pr-helper-git:prefs` (and `git2-prefs`) to
+// `repogy:prefs`; the migration in src/lib/storage-keys.ts runs on app boot.
+import { STORAGE_KEYS } from './storage-keys';
+
+const PREFS_KEY = STORAGE_KEYS.prefs;
 
 type Store = Record<string, unknown>;
 

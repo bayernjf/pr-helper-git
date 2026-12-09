@@ -141,7 +141,7 @@ async function fetchGithubUser(token, fetchImpl) {
       accept: 'application/vnd.github+json',
       authorization: `Bearer ${token}`,
       'x-github-api-version': '2022-11-28',
-      'user-agent': 'pr-helper-git',
+      'user-agent': 'Repogy',
     },
     signal: AbortSignal.timeout(NETWORK_TIMEOUT_MS),
   });
@@ -263,7 +263,7 @@ export async function listUserInstallations(token, fetchImpl = fetch) {
       accept: 'application/vnd.github+json',
       authorization: `Bearer ${token}`,
       'x-github-api-version': '2022-11-28',
-      'user-agent': 'pr-helper-git',
+      'user-agent': 'Repogy',
     },
     signal: AbortSignal.timeout(NETWORK_TIMEOUT_MS),
   });

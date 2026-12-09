@@ -863,7 +863,7 @@ export default function FlowEditor({ workflow, initialDraft, state, inbox, onClo
           </button>
         </div>
         <p className="editor-hint">
-          {t('Track the managed repository’s GitHub Actions deployments. The provider is only a label; pr-helper-git itself is not deployed to Vercel or Cloudflare.')}
+          {t('Track the managed repository’s GitHub Actions deployments. The provider is only a label; Repogy itself is not deployed to Vercel or Cloudflare.')}
         </p>
         {optionsError ? <p className="editor-hint error">{optionsError}</p> : null}
         {generalDeploymentWarnings.length ? (
@@ -1001,7 +1001,7 @@ export default function FlowEditor({ workflow, initialDraft, state, inbox, onClo
                   placeholder="Rollback production deployment"
                   onChange={(event) => updateDeploymentDraft({ rollbackWorkflowName: event.target.value })}
                 />
-                <small>{t('Optional. The managed repository must already contain this workflow; pr-helper-git dispatches it.')}</small>
+                <small>{t('Optional. The managed repository must already contain this workflow; Repogy dispatches it.')}</small>
               </label>
             </details>
             <div className="editor-automation">

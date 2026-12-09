@@ -2,6 +2,26 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [Semantic Versioning](https://semver.org/lang/zh-CN/)。版本号在 `package.json` 与 `handoff.md` 之间保持同步。
 
+## [Unreleased]
+
+### 变更
+- **实例 token 持久化**：生产 token 不再每次启动重生成，改为
+  `~/.repogy/instance-token`（0600）复用；同时写出
+  `~/.repogy/runtime.json`（0600）供 CLI/MCP 发现端口、绑定地址和 token。
+  手机书签、cookie 与本地 API 调用在重启后仍然有效。
+- **Agent CLI**：新增 `bin/repogy.mjs`，提供 `health`、`repos`、`status`、
+  `log`、`diff`、`flows` 和 `phone`；全部支持 `--json`，并复用现有 HTTP API、
+  Git 校验与审计，不在 CLI 里复制业务逻辑。
+- **MCP stdio 适配层**：新增 `mcp/repogy-mcp.mjs`，暴露 `repogy_health`、
+  `repogy_repos`、`repogy_status`、`repogy_log`、`repogy_diff`、
+  `repogy_flows` 六个只读工具。
+- **手机访问入口**：桌面端新增 File → Phone Access，可显式允许局域网监听并
+  复制 `/m?token=…` 链接；CLI 另有 `repogy phone` 反向代理，不改变桌面端
+  默认回环绑定。手机端仍是只读视图。
+- **Repogy 重命名**：产品名、包名、GitHub 仓库、本地目录、数据目录、桌面 App 与
+  launchd 标签统一改为 Repogy/`repogy`；保留 `PR_HELPER_GIT_*` / `GIT2_*` 环境变量、
+  旧 cookie/header、旧 localStorage 键和 `~/.pr-helper-git` 数据目录的兼容迁移。
+
 ## [0.3.24] - 2026-12-01
 
 ### 改进

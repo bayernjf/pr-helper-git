@@ -43,7 +43,7 @@ export const importTeamConfig = (payload: { repos: string[]; mode?: 'replace' | 
   post('/api/team/config', payload) as Promise<{ ok: boolean; repos: string[]; imported: number }>;
 
 // ---------- server-side PAT storage ----------
-// The token lives in ~/.pr-helper-git/config.json (0700 directory, 0600 file)
+// The token lives in ~/.repogy/config.json (0700 directory, 0600 file)
 // and never round-trips to the browser. Proxy routes inject it server-side for
 // the owner only; members must send their own PAT.
 

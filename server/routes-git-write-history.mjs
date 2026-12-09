@@ -100,11 +100,11 @@ export async function handleGitWriteHistory({ method, pathname, query, body, ide
         env: {
           GIT_SEQUENCE_EDITOR: shim('rebase-sequence.mjs'),
           GIT_EDITOR: shim('rebase-msg.mjs'),
-          PR_HELPER_GIT_REBASE_PLAN: JSON.stringify(
+          REPOGY_REBASE_PLAN: JSON.stringify(
             verdict.plan.map((item) => ({ hash: item.hash, action: item.action })),
           ),
-          PR_HELPER_GIT_REWORD_MSGS: JSON.stringify(rewords),
-          PR_HELPER_GIT_REWORD_STATE: stateFile,
+          REPOGY_REWORD_MSGS: JSON.stringify(rewords),
+          REPOGY_REWORD_STATE: stateFile,
         },
         timeout: REBASE_TIMEOUT_MS,
       });

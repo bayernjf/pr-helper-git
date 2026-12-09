@@ -1,5 +1,5 @@
 // One-time migration data import: reads the Supabase export JSON
-// (000mycodes-backups/pr-helper-git/supabase-export-*.json) and writes every
+// (000mycodes-backups/repogy/supabase-export-*.json) and writes every
 // table into the local Postgres created by the 47-migration replay.
 //
 // Usage: node scripts/migration/import-supabase-data.mjs <export.json>
@@ -24,7 +24,9 @@ if (!exportPath) {
 }
 const data = JSON.parse(readFileSync(exportPath, 'utf8'));
 
-const url = process.env.PR_HELPER_GIT_DATABASE_URL || 'postgres://postgres:localdev@127.0.0.1:54329/pr_helper';
+const url = process.env.REPOGY_DATABASE_URL
+  || process.env.PR_HELPER_GIT_DATABASE_URL
+  || 'postgres://postgres:localdev@127.0.0.1:54329/pr_helper';
 const sql = postgres(url, { max: 1, prepare: false, connect_timeout: 10 });
 
 // FK-safe insert order (parents before children); anything not listed goes last.

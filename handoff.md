@@ -1,9 +1,10 @@
-# Handoff — pr-helper-git
+# Handoff — Repogy
 
 A local Git GUI (GitKraken-like core) plus a lightweight GitHub PR control
 tower (pr-helper-like core). The app itself runs entirely on loopback and
 pushes nothing. This repository, however, **is** on GitHub as the public
-`bayernjf/pr-helper-git` (renamed from `pr-helper-git2` on 2026-11-11); treat
+`bayernjf/repogy` (renamed from `pr-helper-git` on 2026-12-08; that name
+ replaced `pr-helper-git2` on 2026-11-11); treat
 every committed file as world-readable.
 
 
@@ -26,6 +27,43 @@ every committed file as world-readable.
 
 本地 Git GUI + PR 控制塔，当前 Release `0.3.24`；待办均为 planned，历史发布记录见下方。
 
+## 2026-12-09 — Agent CLI / MCP 与手机访问入口
+
+- 服务端实例 token 持久化到 `~/.repogy/instance-token`（0600），启动时写
+  `~/.repogy/runtime.json`（0600）记录端口、绑定地址、token、LAN 地址与 PID；
+  CLI/MCP 通过它发现当前桌面端，不再依赖解析 stdout。
+- 新增 `bin/repogy.mjs`：`health`、`repos`、`status`、`log`、`diff`、`flows`、
+  `phone`，全部支持 `--json`；只读命令复用现有 HTTP API。
+- 新增 `mcp/repogy-mcp.mjs`：手写 MCP stdio JSON-RPC，暴露 6 个只读工具；
+  未加入 commit/push/merge/rollback，写操作仍留在 Web UI 的确认流程。
+- 桌面端新增 File → Phone Access：`Allow on Local Network` 持久化开关，重启后
+  以 `REPOGY_HOST=0.0.0.0` 启动；`Copy Phone Link` 复制 `/m?token=…`。默认仍
+  是回环绑定。
+- `repogy phone` 提供 LAN 反向代理，可在不改变桌面端监听的情况下让手机访问
+  只读 `/m`；仅限可信局域网/Tailscale。
+- 新增测试：`server/runtime.test.mjs`、`server/client-api.test.mjs`、
+  `bin/repogy.test.mjs`、`mcp/repogy-mcp.test.mjs`；`vite.config.ts` 测试范围
+  扩展到 `bin/` 与 `mcp/`；`tsconfig.server.json` 同步覆盖 CLI/MCP。
+- 验证：`lint` 通过；`typecheck:server`（server + bin + mcp）通过；`npm test`
+  **1271 tests / 80 files** 全绿；`build` 通过；`e2e` **162/162**；
+  `desktop:native-test`、`desktop`、`desktop:smoke` 全绿。
+- 实际安装验证：`/Applications/Repogy.app` 已替换为新构建；重启后
+  `~/.repogy/instance-token` 保持不变；Phone Access 开启时监听 `*:61026`，
+  局域网 `/m` 返回 302、`/api/health` 正常；随后恢复默认回环绑定。
+  CLI 与 MCP 已对真实桌面端验证。
+
+## 2026-12-08 — Repogy 重命名
+
+- 产品显示名改为 **Repogy**，包名与 slug 改为 `repogy`；GitHub 远端改为
+  `bayernjf/repogy`，本地目录改为 `/Users/jiangfeng/000mycodes/repogy`。
+- 数据目录 `~/.repogy`；旧 `~/.pr-helper-git` 已备份到
+  `~/000mycodes-backups/repogy/data-pre-rename-20261208/` 后迁移。
+- `REPOGY_*` 为当前环境变量；`PR_HELPER_GIT_*`、`GIT2_*`、旧 cookie/header
+  与 localStorage 键保留兼容迁移，不要求用户重置配置。
+- 桌面 bundle 改为 `Repogy.app` / `local.repogy`；`launchd` 标签改为
+  `local.repogy.server`，安装脚本会清理旧标签。
+- 验证状态：`lint`、`typecheck:server`、`npm test`（1259 tests / 76 files）、`build`、`e2e`（162/162）、`desktop:native-test`、`desktop`、`desktop:smoke` 全绿；`Repogy.app` 已安装到 `/Applications`，`launchd` 新服务已启动。
+
 
 ## 文档地图
 
@@ -42,6 +80,22 @@ every committed file as world-readable.
 > 迁移方案、能力追踪矩阵（122 行）、决策记录 D-001…D-021 与验收标准在
 > [`docs/pr-helper-migration.md`](docs/pr-helper-migration.md) — 本段只记**实时进度**。
 > 每个迁移会话收尾必须更新本段（这是会话协议的一部分，见该文档 §0 规则 5-6）。
+
+### 2026-12-04 code-audit 改名后同步 Dashboard + Flows
+
+- 背景：Tier 0 审计门禁 `code-audit` 改名 `themis`（GitHub `bayernjf/code-audit` → `bayernjf/themis`，旧名重定向；本地目录 `~/000mycodes/themis`）。
+- Dashboard：`~/.pr-helper-git/config.json` repos 31 → 30——`code-audit` 路径替换为 `themis`，移除已删除的 `observability`（已并入 argus，本地目录不存在；备份 `config.json.bak-themis-rename-2026-12-04`）。
+- Flows：`pr_helper_workflows` 中 `bayernjf/code-audit-1795883280264-4k714` 的 `name`/`repository` 更新为 `bayernjf/themis`（id 保持为稳定不透明主键，不做重写，避免跨 9 张引用表的级联改动；历史 automation/audit 行保留原值作为历史记录）。
+- Flows 归档：`bayernjf/observability-1795883315571-i2q0d` 经隔离实例（`PR_HELPER_GIT_DEV=1`、`PR_HELPER_GIT_AUTOMATION=0` + dev-token，共享 Postgres，端口 4790，用完即停）通过 `PUT /api/flows/workflows` 置 `archived=true`（version 1 → 2），消除「目录已删、GitHub 已 archived、flow 仍 active」的悬空项。
+- 验证：库内 `pr_helper_workflows` 30 条 active / 7 条 archived，与 000mycodes 30 个仓库 1:1；桌面端 Dashboard 实测 30 repositories 含 `themis`、无 `code-audit`/`observability`；Flows 看板刷新后 `bayernjf/themis` 在 position 14，observability 移出活跃列表。备份见 `~/000mycodes-backups/themis-flow-rename-2026-12-04/`。
+- 已知遗留（非本次引入）：Flows 顶部 `last reconcile: failure` 来自 2026-12-04 05:00 UTC 的一次 manual 校准，原因是桌面实例缺 GitHub App 配置（`GITHUB_APP_ID`），与改名/归档无关。
+
+### 2026-12-04 commerce 迁移后同步 Dashboard + Flows
+
+- 背景：commerce-os + ops-console 物理迁入 growth-os 并改名 commerce（本地目录 commerce-os / ops-console / growth-os / growth-agent 已删，新增 commerce）；agent-ops 已改名 apollo。
+- Dashboard：`~/.pr-helper-git/config.json` repos 35 → 31——删 agent-ops / commerce-os / growth-agent / growth-os / ops-console，加 commerce（备份 `config.json.bak-commerce-merge-2026-12-04`）。
+- Flows：经隔离实例（`PR_HELPER_GIT_DEV=1` + dev-token，共享 Postgres）通过 `PUT /api/flows/workflows` 归档 agent-ops / commerce-os / ops-console / growth-os / pr-helper（GitHub 均已 archived），新建 `bayernjf/commerce` flow（dev→main 单 stage、Standard PR 规则 `798c878…`、autoCreate ✓ autoMerge ✓、executionMode server、triggerMinCommits 1，照 growth-os 模板）。growth-agent flow 此前已归档。
+- 验证：活跃 flow 31 条与 000mycodes 31 个仓库 1:1 对齐（flow 有目录无 = ∅、目录有 flow 无 = ∅）。
 
 ### 2026-12-01 响应慢与 Push 无反馈修复
 
